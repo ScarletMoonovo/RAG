@@ -13,5 +13,11 @@ def test_health_endpoint() -> None:
     response = client.get("/api/v1/health")
     # 断言接口返回成功状态码。
     assert response.status_code == 200
-    # 断言接口返回状态为正常。
-    assert response.json()["status"] == "ok"
+    # 读取统一响应体。
+    response_payload = response.json()
+    # 断言接口返回统一成功码。
+    assert response_payload["code"] == "success"
+    # 断言数据体中包含服务名称。
+    assert response_payload["data"]["service"] == "rag-backend"
+    # 断言数据库状态已被纳入健康检查数据。
+    assert response_payload["data"]["database"]["status"] in {"up", "down"}

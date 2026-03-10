@@ -1,6 +1,7 @@
 """模型 Provider 工厂。"""
 
 from app.core.config import settings
+from app.core.exceptions import AppException
 from app.services.model_providers.base import ChatModelProvider, EmbeddingProvider
 from app.services.model_providers.cloud_provider import CloudChatProvider, CloudEmbeddingProvider
 from app.services.model_providers.ollama_provider import OllamaChatProvider, OllamaEmbeddingProvider
@@ -12,7 +13,14 @@ def get_chat_provider(provider_name: str | None = None) -> ChatModelProvider:
     resolved_provider_name = provider_name or settings.default_chat_provider
     if resolved_provider_name == "cloud":
         return CloudChatProvider()
-    return OllamaChatProvider()
+    if resolved_provider_name == "ollama":
+        return OllamaChatProvider()
+    raise AppException(
+        "不支持的生成模型 Provider",
+        code="unsupported_chat_provider",
+        status_code=400,
+        data={"provider": resolved_provider_name},
+    )
 
 
 def get_embedding_provider(provider_name: str | None = None) -> EmbeddingProvider:
@@ -21,4 +29,11 @@ def get_embedding_provider(provider_name: str | None = None) -> EmbeddingProvide
     resolved_provider_name = provider_name or settings.default_embed_provider
     if resolved_provider_name == "cloud":
         return CloudEmbeddingProvider()
-    return OllamaEmbeddingProvider()
+    if resolved_provider_name == "ollama":
+        return OllamaEmbeddingProvider()
+    raise AppException(
+        "不支持的向量模型 Provider",
+        code="unsupported_embedding_provider",
+        status_code=400,
+        data={"provider": resolved_provider_name},
+    )

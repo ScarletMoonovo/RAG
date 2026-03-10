@@ -1,6 +1,6 @@
 """数据库会话定义。"""
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
@@ -26,3 +26,15 @@ def get_db():
     finally:
         # 在请求结束后关闭数据库会话，避免连接泄漏。
         database_session.close()
+
+
+def check_database_connection() -> tuple[bool, str]:
+    """检测数据库连接是否可用。"""
+    try:
+        # 建立临时连接并执行最小探活查询。
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return True, "数据库连接正常"
+    except Exception as exc:  # noqa: BLE001
+        # 捕获数据库连接异常，向健康检查返回简明错误信息。
+        return False, f"数据库连接失败: {exc}"
