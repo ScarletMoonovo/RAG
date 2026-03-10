@@ -603,6 +603,7 @@ flowchart LR
 1. 部署简单，适合快速验证。
 2. 业务存储和向量存储统一在 PostgreSQL 中。
 3. 默认走 `Ollama`，云 API 作为可选高质量通道或故障兜底通道。
+4. 本地开发阶段建议用 Docker Compose 启动 `PostgreSQL + PGVector`，并通过 Alembic 执行数据库迁移，避免仅有架构设计而缺少实际基础设施落地。
 
 ### 11.2 生产部署
 

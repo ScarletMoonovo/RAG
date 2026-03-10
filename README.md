@@ -56,6 +56,25 @@ npm run dev
 2. PGVector 扩展
 3. Ollama
 
+如果本机没有现成的 PostgreSQL/PGVector，建议直接使用仓库内的 Docker Compose：
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
+```
+
+数据库容器启动后，执行 Alembic 迁移：
+
+```bash
+cd backend
+conda run -n rag alembic upgrade head
+```
+
+如需检查数据库连通性：
+
+```bash
+conda run -n rag python -c "import sys; sys.path.insert(0, 'backend'); from app.db.session import check_database_connection; print(check_database_connection())"
+```
+
 建议预拉取模型：
 
 ```bash
@@ -85,3 +104,7 @@ ollama pull qwen3-embedding:4b
 2. 文档导入与切分
 3. PGVector 检索
 4. 真实 RAG 链路
+
+## 第一阶段基础设施说明
+
+第一阶段默认依赖 `PostgreSQL + PGVector`。仓库现已提供本地开发用基础设施配置 [infra/docker-compose.yml](/Users/zhaoyucheng/Desktop/Project/RAG/infra/docker-compose.yml)。如果不先启动数据库容器并执行迁移，后端健康检查、文档导入和真实 RAG 检索链路都无法正常工作。
