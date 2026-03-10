@@ -67,3 +67,39 @@ def test_streaming_chat_response_contract() -> None:
     # 断言流式返回包含阶段事件和完成事件。
     assert "event: status" in stream_text
     assert "event: completed" in stream_text
+
+
+def test_model_runtime_endpoint() -> None:
+    """验证模型运行时接口返回统一结构。"""
+    # 创建测试客户端，用于请求模型运行时接口。
+    client = TestClient(app)
+    # 调用模型运行时接口，验证默认配置解析。
+    response = client.get("/api/v1/models/runtime")
+    # 断言接口返回成功状态码。
+    assert response.status_code == 200
+    # 读取统一响应体。
+    response_payload = response.json()
+    # 断言默认生成和向量模型符合项目约定。
+    assert response_payload["data"]["chat_runtime"]["provider_name"] == "ollama"
+    assert response_payload["data"]["chat_runtime"]["model_name"] == "qwen3:8b"
+    assert response_payload["data"]["embedding_runtime"]["model_name"] == "qwen3-embedding:4b"
+
+
+def test_model_runtime_endpoint_reindex_hint() -> None:
+    """验证模型运行时接口会给出重建索引提示。"""
+    # 创建测试客户端，用于请求模型运行时接口。
+    client = TestClient(app)
+    # 构造目标向量模型不同于当前索引配置的请求。
+    response = client.get(
+        "/api/v1/models/runtime",
+        params={
+            "current_embedding_provider_name": "ollama",
+            "current_embedding_model_name": "qwen3-embedding:4b",
+            "embedding_provider_name": "ollama",
+            "embedding_model_name": "qwen3-embedding:8b",
+        },
+    )
+    # 断言接口返回成功状态码。
+    assert response.status_code == 200
+    # 断言响应体中明确提示需要重建索引。
+    assert response.json()["data"]["embedding_switch_requires_reindex"] is True

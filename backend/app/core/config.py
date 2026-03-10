@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
     ollama_chat_model: str = Field(default="qwen3:8b", alias="OLLAMA_CHAT_MODEL")
     ollama_embed_model: str = Field(default="qwen3-embedding:4b", alias="OLLAMA_EMBED_MODEL")
+    ollama_timeout_seconds: float = Field(default=60.0, alias="OLLAMA_TIMEOUT_SECONDS")
 
     # 定义默认 Provider 选择。
     default_chat_provider: str = Field(default="ollama", alias="DEFAULT_CHAT_PROVIDER")
@@ -41,6 +42,7 @@ class Settings(BaseSettings):
     cloud_api_key: str = Field(default="", alias="CLOUD_API_KEY")
     cloud_chat_model: str = Field(default="", alias="CLOUD_CHAT_MODEL")
     cloud_embed_model: str = Field(default="", alias="CLOUD_EMBED_MODEL")
+    cloud_api_timeout_seconds: float = Field(default=60.0, alias="CLOUD_API_TIMEOUT_SECONDS")
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", populate_by_name=True)
 

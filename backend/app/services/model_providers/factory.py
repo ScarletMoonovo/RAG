@@ -37,3 +37,15 @@ def get_embedding_provider(provider_name: str | None = None) -> EmbeddingProvide
         status_code=400,
         data={"provider": resolved_provider_name},
     )
+
+
+def list_chat_providers() -> list[ChatModelProvider]:
+    """返回全部生成模型 Provider 实例。"""
+    # 固定输出当前阶段支持的全部生成模型 Provider。
+    return [OllamaChatProvider(), CloudChatProvider()]
+
+
+def list_embedding_providers() -> list[EmbeddingProvider]:
+    """返回全部向量模型 Provider 实例。"""
+    # 固定输出当前阶段支持的全部向量模型 Provider。
+    return [OllamaEmbeddingProvider(), CloudEmbeddingProvider()]
