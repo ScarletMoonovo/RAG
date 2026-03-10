@@ -125,6 +125,11 @@ erDiagram
 | owner_id | bigint | null | 创建人或所有者 |
 | status | varchar(32) | not null | 状态，建议值：active、disabled |
 | visibility | varchar(32) | not null | 可见性，建议值：private、team、public |
+| default_chat_provider | varchar(32) | not null default 'ollama' | 默认生成模型 Provider |
+| default_chat_model | varchar(128) | not null default 'qwen3:8b' | 默认生成模型名称 |
+| default_embed_provider | varchar(32) | not null default 'ollama' | 默认 Embedding Provider |
+| default_embed_model | varchar(128) | not null default 'qwen3-embedding:4b' | 默认 Embedding 模型名称 |
+| active_index_version | integer | null | 当前生效索引版本 |
 | metadata | jsonb | not null default '{}' | 扩展元数据 |
 | created_at | timestamptz | not null | 创建时间 |
 | updated_at | timestamptz | not null | 更新时间 |
@@ -300,6 +305,7 @@ erDiagram
 | document_version_id | bigint | FK null | 文档版本 ID |
 | task_type | varchar(32) | not null | build、rebuild、delete |
 | index_version | integer | not null | 索引版本号 |
+| embedding_provider | varchar(32) | not null | Embedding Provider，ollama、cloud |
 | embedding_model | varchar(128) | not null | Embedding 模型名称 |
 | embedding_dimension | integer | not null | 向量维度 |
 | chunk_size | integer | not null | 切片大小 |
@@ -336,6 +342,7 @@ erDiagram
 | document_version_id | bigint | not null | 文档版本 ID |
 | chunk_id | bigint | not null | 切片 ID |
 | index_task_id | bigint | not null | 索引任务 ID |
+| embedding_provider | varchar(32) | not null | Embedding Provider |
 | embedding_model | varchar(128) | not null | Embedding 模型 |
 | embedding_dimension | integer | not null | 向量维度 |
 | embedding | vector(1024) | not null | 向量字段，维度按实际模型调整 |
@@ -360,6 +367,7 @@ erDiagram
 
 1. `vector(1024)` 仅为示例，实际维度必须与 Embedding 模型保持一致。
 2. 当模型切换导致维度变化时，建议按模型或索引版本拆表，避免混用。
+3. 不同 Embedding Provider 或不同 Embedding 模型生成的向量不得混用在同一生效索引中。
 
 ### 6.9 chat_session
 
@@ -406,7 +414,10 @@ erDiagram
 | parent_message_id | bigint | null | 父消息 ID |
 | retrieval_query | text | null | 实际用于检索的问题 |
 | prompt_template_version | varchar(32) | null | Prompt 版本 |
+| model_provider | varchar(32) | null | 生成模型 Provider，ollama、cloud |
 | model_name | varchar(128) | null | 生成模型 |
+| stream_mode | varchar(16) | null | 响应模式，stream、sync |
+| stage_status | varchar(32) | null | 最终阶段状态，retrieving、generating、completed、failed |
 | input_tokens | integer | null | 输入 token |
 | output_tokens | integer | null | 输出 token |
 | latency_ms | integer | null | 生成耗时 |
@@ -437,6 +448,8 @@ erDiagram
 | retrieval_mode | varchar(32) | not null | similarity、mmr、hybrid |
 | query_text | text | not null | 原始问题 |
 | rewritten_query | text | null | 改写后的问题 |
+| embed_provider | varchar(32) | null | 本次检索使用的 Embedding Provider |
+| embed_model | varchar(128) | null | 本次检索使用的 Embedding 模型 |
 | top_k | integer | not null | 召回数量 |
 | filter_payload | jsonb | not null default '{}' | 过滤条件 |
 | total_hits | integer | not null default 0 | 命中数 |
@@ -617,6 +630,7 @@ erDiagram
 1. `knowledge_base`、`document`、`chat_session` 使用软删除。
 2. `document_chunk`、`chunk_embedding` 在索引重建时按版本淘汰，而不是直接物理覆盖。
 3. `audit_log`、`evaluation_result` 原则上不删除，只归档。
+4. Embedding 模型或 Embedding Provider 发生切换时，必须生成新的 `index_task` 和新的 `index_version`。
 
 ### 7.3 事务策略
 
@@ -724,6 +738,11 @@ create table knowledge_base (
     owner_id bigint,
     status varchar(32) not null,
     visibility varchar(32) not null,
+    default_chat_provider varchar(32) not null default 'ollama',
+    default_chat_model varchar(128) not null default 'qwen3:8b',
+    default_embed_provider varchar(32) not null default 'ollama',
+    default_embed_model varchar(128) not null default 'qwen3-embedding:4b',
+    active_index_version integer,
     metadata jsonb not null default '{}'::jsonb,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
@@ -776,6 +795,7 @@ create table chunk_embedding (
     document_version_id bigint not null,
     chunk_id bigint not null references document_chunk(id),
     index_task_id bigint not null,
+    embedding_provider varchar(32) not null,
     embedding_model varchar(128) not null,
     embedding_dimension integer not null,
     embedding vector(1024) not null,

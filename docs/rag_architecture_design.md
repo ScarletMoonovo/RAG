@@ -44,74 +44,79 @@
 ```mermaid
 flowchart TB
     subgraph Client["客户端层"]
-        A["Web 管理后台"]
-        B["Chat 问答前端"]
+        A["Next.js 知识库管理页"]
+        B["Next.js 文档管理页"]
+        C["Next.js 问答页"]
     end
 
     subgraph Gateway["接口层"]
-        C["FastAPI API 网关"]
+        D["FastAPI API 网关"]
     end
 
     subgraph App["应用服务层"]
-        D["知识库管理服务"]
-        E["文档导入服务"]
-        F["索引编排服务"]
-        G["检索服务"]
-        H["生成服务"]
-        I["会话服务"]
-        J["评估与观测服务"]
+        E["知识库管理服务"]
+        F["文档导入服务"]
+        G["索引编排服务"]
+        H["检索服务"]
+        I["生成服务"]
+        J["会话服务"]
+        K["评估与观测服务"]
     end
 
     subgraph AI["AI 能力层"]
-        K["Document Loaders"]
-        L["Text Splitters"]
-        M["Embeddings"]
-        N["Retriever"]
-        O["RAG Chain / LangChain"]
-        P["LLM"]
+        L["Document Loaders"]
+        M["Text Splitters"]
+        N["EmbeddingProvider"]
+        O["ChatModelProvider"]
+        P["Retriever"]
+        Q["RAG Chain / LangChain"]
+        R["Ollama / Cloud API"]
     end
 
     subgraph Data["数据存储层"]
-        Q["PostgreSQL"]
-        R["PGVector / Milvus"]
-        S["Redis"]
-        T["对象存储 / 本地文件"]
-        U["日志与监控存储"]
+        S["PostgreSQL"]
+        T["PGVector / Milvus"]
+        U["Redis"]
+        V["对象存储 / 本地文件"]
+        W["日志与监控存储"]
     end
 
-    A --> C
-    B --> C
+    A --> D
+    B --> D
     C --> D
-    C --> E
-    C --> F
-    C --> G
-    C --> H
-    C --> I
-    C --> J
+    D --> E
+    D --> F
+    D --> G
+    D --> H
+    D --> I
+    D --> J
+    D --> K
 
-    E --> K
     F --> L
-    F --> M
+    G --> M
     G --> N
-    H --> O
-    O --> P
-
-    D --> Q
-    E --> T
-    F --> R
-    G --> R
-    H --> Q
+    H --> P
+    I --> O
     I --> Q
+    N --> R
+    O --> R
+
+    E --> S
+    F --> V
+    G --> T
+    H --> T
     I --> S
+    J --> S
     J --> U
+    K --> W
 ```
 
 ### 3.2 分层说明
 
-1. 客户端层：负责交互展示，包括知识库管理、文档上传、问答和引用展示。
+1. 客户端层：负责交互展示，包括知识库管理页、文档管理页、问答页、流式消息与阶段状态提示。
 2. 接口层：统一提供 HTTP API、鉴权、限流、请求校验和错误封装。
 3. 应用服务层：承载业务规则和流程编排，是系统的核心控制层。
-4. AI 能力层：封装 LangChain 相关能力，包括加载、切分、嵌入、检索和生成。
+4. AI 能力层：封装 LangChain 相关能力，包括加载、切分、检索、生成，以及 `Ollama` 和云 API 双 Provider 适配层。
 5. 数据存储层：负责业务数据、向量数据、缓存数据、原始文件和观测数据存储。
 
 ## 4. 核心模块设计
@@ -187,14 +192,31 @@ flowchart TB
 1. 组装 Prompt。
 2. 通过 RAG Chain 调用大模型生成答案。
 3. 组装结构化响应与来源信息。
+4. 统一封装流式输出事件与阶段状态。
 
 关键设计：
 
 1. 生成服务不直接关心向量库细节，只接收检索结果。
 2. Prompt 模板应版本化管理。
-3. 生成失败时应输出可定位的错误类型，例如模型超时、上下文超长、供应商错误。
+3. 生成模型允许按请求级或知识库级动态切换 Provider 与模型名称。
+4. 生成失败时应输出可定位的错误类型，例如模型超时、上下文超长、供应商错误。
 
-### 4.6 会话服务
+### 4.6 模型适配服务
+
+职责：
+
+1. 抽象 `ChatModelProvider` 与 `EmbeddingProvider` 统一接口。
+2. 提供 `Ollama` 与云 API 两类具体实现。
+3. 管理默认模型、备用模型和 Provider 级异常处理。
+
+关键设计：
+
+1. 默认聊天模型配置为 `qwen3:8b`，默认 Embedding 模型配置为 `qwen3-embedding:4b`。
+2. 生成模型切换不影响现有索引。
+3. Embedding 模型切换后必须创建新的 `index_version` 并重建索引。
+4. 本地 `Ollama` 不可用时，生成链路可按配置切换到云 API。
+
+### 4.7 会话服务
 
 职责：
 
@@ -208,7 +230,21 @@ flowchart TB
 2. 会话上下文注入要有限制，避免历史过长污染答案。
 3. 历史应服务于检索，不应无节制拼接进生成 Prompt。
 
-### 4.7 评估与观测服务
+### 4.8 前端交互模块
+
+职责：
+
+1. 提供知识库管理页。
+2. 提供独立文档管理页。
+3. 提供支持流式问答的聊天页与引用来源展示。
+
+关键设计：
+
+1. 前端技术栈固定为 `Next.js + React`。
+2. 问答页必须展示明确阶段状态，例如“正在检索知识库”“正在整理上下文”“正在生成回答”。
+3. 流式事件与最终结构化结果字段要保持一致，避免前后端语义割裂。
+
+### 4.9 评估与观测服务
 
 职责：
 
@@ -224,7 +260,17 @@ flowchart TB
 
 ## 5. 核心技术架构决策
 
-### 5.1 后端框架
+### 5.1 前端框架
+
+选择：Next.js + React
+
+原因：
+
+1. 适合快速构建管理后台与聊天交互界面。
+2. 对流式渲染、页面路由和组件化管理支持成熟。
+3. 便于后续扩展服务端渲染、权限页面和静态资源管理。
+
+### 5.2 后端框架
 
 选择：FastAPI
 
@@ -234,7 +280,7 @@ flowchart TB
 2. 异步支持较好，适合文档导入和流式问答。
 3. API 定义清晰，适合前后端联调和后续扩展。
 
-### 5.2 RAG 编排框架
+### 5.3 RAG 编排框架
 
 选择：LangChain
 
@@ -244,7 +290,17 @@ flowchart TB
 2. Loader、Splitter、Embedding、Retriever 抽象统一。
 3. 支持 `create_retrieval_chain`、`create_stuff_documents_chain`、`create_history_aware_retriever` 等标准组件。
 
-### 5.3 关系型存储
+### 5.4 模型接入策略
+
+选择：`Ollama + 云 API` 双 Provider 架构
+
+原因：
+
+1. 本地 `Ollama` 适合离线开发、低成本调试与本地演示。
+2. 云 API 适合高质量生成、Provider 故障兜底与后续生产增强。
+3. 从第一阶段开始抽象 Provider，有利于避免业务层与模型供应商耦合。
+
+### 5.5 关系型存储
 
 选择：PostgreSQL
 
@@ -254,7 +310,7 @@ flowchart TB
 2. 便于与 PGVector 协同构建业务与向量一体化架构。
 3. 事务能力和运维成熟度较好。
 
-### 5.4 向量存储
+### 5.6 向量存储
 
 推荐：
 
@@ -278,7 +334,7 @@ sequenceDiagram
     participant Ingest as 文档导入服务
     participant File as 文件存储
     participant Index as 索引编排服务
-    participant Embed as Embedding 模型
+    participant Embed as EmbeddingProvider
     participant Vector as 向量库
     participant DB as PostgreSQL
 
@@ -312,20 +368,23 @@ sequenceDiagram
     participant Retrieve as 检索服务
     participant Vector as 向量库
     participant Generate as 生成服务
-    participant LLM as 大模型
+    participant Model as ChatModelProvider
     participant DB as PostgreSQL
 
     User->>API: 提交问题
     API->>Session: 读取会话历史
     Session-->>API: 返回历史消息
+    API-->>User: 推送状态-正在检索知识库
     API->>Retrieve: 执行检索
     Retrieve->>Vector: similarity/MMR search
     Vector-->>Retrieve: 返回候选切片
     Retrieve-->>API: 返回检索结果
+    API-->>User: 推送状态-正在整理上下文
     API->>Generate: 组装上下文并生成答案
-    Generate->>LLM: 调用 RAG Chain
-    LLM-->>Generate: 返回答案
-    Generate-->>API: 返回 answer + sources
+    API-->>User: 推送状态-正在生成回答
+    Generate->>Model: 调用 RAG Chain
+    Model-->>Generate: 返回增量 token / 最终结果
+    Generate-->>API: 返回 answer + sources + stage events
     API->>DB: 保存消息与链路日志
     API-->>User: 输出答案与引用
 ```
@@ -334,7 +393,8 @@ sequenceDiagram
 
 1. 检索与生成必须分阶段记录，便于定位问题来源。
 2. 回答结果必须附带 source metadata。
-3. 当召回为空时，应直接返回依据不足，而不是进入强生成。
+3. 流式接口要同步推送阶段状态和最终引用来源。
+4. 当召回为空时，应直接返回依据不足，而不是进入强生成。
 
 ### 6.3 多轮对话流程
 
@@ -429,6 +489,7 @@ flowchart LR
 2. 问答响应必须包含 `answer`、`sources`、`trace_id`。
 3. 索引相关接口必须返回任务状态与失败原因。
 4. 流式接口与非流式接口保持字段语义一致。
+5. 流式接口应支持状态事件，例如 `retrieving`、`context_ready`、`generating`、`completed`、`failed`。
 
 ### 8.3 统一响应结构建议
 
@@ -515,6 +576,7 @@ flowchart LR
 1. Embedding 模型与生成模型分离配置。
 2. 模型供应商封装在统一 Adapter 层。
 3. 支持按知识库或租户配置不同模型。
+4. 生成模型允许动态替换，Embedding 模型切换后必须重建索引。
 
 ### 10.3 部署扩展
 
@@ -528,17 +590,19 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["前端应用"] --> B["FastAPI 服务"]
+    A["Next.js 前端应用"] --> B["FastAPI 服务"]
     B --> C["PostgreSQL + PGVector"]
     B --> D["Redis"]
     B --> E["对象存储 / 本地文件"]
-    B --> F["LLM API"]
+    B --> F["Ollama"]
+    B --> G["Cloud LLM API"]
 ```
 
 特点：
 
 1. 部署简单，适合快速验证。
 2. 业务存储和向量存储统一在 PostgreSQL 中。
+3. 默认走 `Ollama`，云 API 作为可选高质量通道或故障兜底通道。
 
 ### 11.2 生产部署
 

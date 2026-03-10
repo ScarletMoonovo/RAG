@@ -174,21 +174,26 @@ LangChain 官方文档中提到，RAG 场景可以将原始 source documents 一
 2. FastAPI
 3. LangChain
 4. LangSmith（可选，用于链路调试与评估）
-5. PostgreSQL + PGVector 或 Milvus
+5. PostgreSQL + PGVector
 6. Redis（可选，用于缓存与会话态管理）
 
 前端推荐：
 
-1. React 或 Vue
-2. 对话式问答界面
-3. 文档上传与知识库管理界面
-4. 引用来源展开查看能力
+1. Next.js + React
+2. 知识库管理页
+3. 文档管理页
+4. 对话式问答界面
+5. 流式回答展示与阶段状态提示
+6. 引用来源展开查看能力
 
 模型层推荐：
 
-1. 闭源模型：OpenAI、Anthropic、通义千问等
-2. 开源 Embedding：BGE、E5、m3e 等
-3. 开源生成模型：Qwen、DeepSeek、Llama 系列
+1. 采用双 Provider 架构，同时支持本地 `Ollama` 与云 API。
+2. 第一阶段默认走 `Ollama`，默认生成模型推荐 `qwen3:8b`。
+3. 第一阶段默认 Embedding 模型推荐 `qwen3-embedding:4b`。
+4. 生成模型允许动态切换。
+5. Embedding 模型允许切换，但切换后必须重建索引。
+6. 云 API 可作为高质量模式或本地模型故障时的备用通道。
 
 ### 6.2 向量数据库对比
 
@@ -245,7 +250,7 @@ LangChain 官方文档中提到，RAG 场景可以将原始 source documents 一
 
 推荐结论：
 
-1. MVP 阶段优先使用 Chroma 或 PGVector。
+1. 第一阶段直接使用 PostgreSQL + PGVector 作为主方案。
 2. 若目标是企业级长期建设，优先考虑 PGVector。
 3. 当文档量和检索压力显著上升后，再评估迁移到 Milvus。
 
@@ -342,8 +347,13 @@ RAG/
 3. `description`
 4. `owner`
 5. `status`
-6. `created_at`
-7. `updated_at`
+6. `default_chat_provider`
+7. `default_chat_model`
+8. `default_embed_provider`
+9. `default_embed_model`
+10. `active_index_version`
+11. `created_at`
+12. `updated_at`
 
 ### 9.2 document
 
@@ -365,14 +375,16 @@ RAG/
 字段建议：
 
 1. `id`
-2. `document_id`
-3. `chunk_index`
-4. `content`
-5. `token_count`
-6. `page`
-7. `metadata`
-8. `embedding_id`
-9. `created_at`
+2. `knowledge_base_id`
+3. `document_id`
+4. `document_version_id`
+5. `chunk_index`
+6. `content`
+7. `token_count`
+8. `page`
+9. `metadata`
+10. `embedding_id`
+11. `created_at`
 
 ### 9.4 chat_session
 
@@ -394,8 +406,12 @@ RAG/
 3. `role`
 4. `content`
 5. `retrieval_query`
-6. `answer_payload`
-7. `created_at`
+6. `model_provider`
+7. `model_name`
+8. `stream_mode`
+9. `stage_status`
+10. `answer_payload`
+11. `created_at`
 
 ## 10. 接口设计建议
 
@@ -510,9 +526,13 @@ RAG/
 
 目标：
 
-1. 完成单知识库文档上传、切分、向量化、问答闭环。
-2. 支持答案引用来源展示。
-3. 支持基础日志与错误处理。
+1. 完成 `Next.js/React + FastAPI + PostgreSQL/PGVector` 的前后端一体化 MVP。
+2. 完成单知识库文档上传、切分、向量化、问答闭环。
+3. 支持知识库管理页与独立文档管理页。
+4. 支持流式问答展示与阶段状态提示。
+5. 支持答案引用来源展示。
+6. 支持 `Ollama + 云 API` 双 Provider 模型接入，默认走 `Ollama`。
+7. 支持基础日志与错误处理。
 
 ### 14.2 第二阶段：增强版
 
@@ -553,10 +573,12 @@ RAG/
 
 ### 16.1 第一优先级
 
-1. 初始化后端项目与基础目录结构。
-2. 接入 LangChain 基础组件。
+1. 初始化前后端项目与基础目录结构。
+2. 接入 LangChain 基础组件与双 Provider 模型抽象层。
 3. 完成文档上传、切分、向量化、检索、生成闭环。
-4. 返回带来源的答案。
+4. 完成知识库管理页、文档管理页和问答页。
+5. 支持流式回答与阶段状态提示。
+6. 返回带来源的答案。
 
 ### 16.2 第二优先级
 
