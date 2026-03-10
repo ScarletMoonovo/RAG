@@ -6,7 +6,12 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 
 # 定义数据库引擎，后续仓储层与迁移工具都复用该对象。
-engine = create_engine(settings.sqlalchemy_database_uri, echo=settings.app_debug, future=True)
+engine = create_engine(
+    settings.sqlalchemy_database_uri,
+    echo=settings.app_debug,
+    future=True,
+    pool_pre_ping=True,
+)
 
 # 定义会话工厂，供请求作用域按需创建数据库会话。
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
