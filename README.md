@@ -1,0 +1,87 @@
+# RAG 项目骨架
+
+本仓库用于实现一个面向企业知识库场景的 RAG 问答系统。当前阶段已经完成项目文档沉淀，并初始化了第一阶段的前后端工程骨架，默认技术路线如下：
+
+1. 前端：`Next.js + React`
+2. 后端：`FastAPI + LangChain`
+3. 数据层：`PostgreSQL + PGVector`
+4. 模型层：`Ollama + 云 API` 双 Provider
+
+## 目录结构
+
+```text
+RAG/
+├── AGENTS.md
+├── README.md
+├── docs/
+├── plan/
+├── backend/
+├── frontend/
+└── infra/
+```
+
+## 第一阶段目标
+
+第一阶段聚焦以下能力：
+
+1. 知识库管理页
+2. 文档管理页
+3. 标准 RAG 问答链路
+4. 流式问答展示与阶段状态提示
+5. `Ollama + 云 API` 双 Provider 模型抽象
+
+## 本地开发约定
+
+### 后端环境
+
+建议使用 conda 创建 Python 虚拟环境：
+
+```bash
+conda create -n rag python=3.11
+conda activate rag
+pip install -r backend/requirements.txt
+```
+
+### 前端环境
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 基础依赖
+
+1. PostgreSQL 15+
+2. PGVector 扩展
+3. Ollama
+
+建议预拉取模型：
+
+```bash
+ollama pull qwen3:8b
+ollama pull qwen3-embedding:4b
+```
+
+## 环境变量
+
+请参考以下示例文件：
+
+1. [backend/.env.example](/Users/zhaoyucheng/Desktop/Project/RAG/backend/.env.example)
+2. [frontend/.env.local.example](/Users/zhaoyucheng/Desktop/Project/RAG/frontend/.env.local.example)
+
+## 当前状态
+
+当前代码以“项目骨架初始化”为主，已经包含：
+
+1. 后端基础应用结构
+2. 前端页面骨架
+3. 模型 Provider 抽象
+4. 流式问答演示接口与页面结构
+
+后续将继续补齐：
+
+1. 数据库迁移
+2. 文档导入与切分
+3. PGVector 检索
+4. 真实 RAG 链路

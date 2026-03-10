@@ -1,0 +1,28 @@
+# 操作系统文件
+.DS_Store
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# Node.js 依赖与构建产物
+node_modules/
+.next/
+dist/
+coverage/
+
+# 环境变量文件
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# 数据与日志
+logs/
+tmp/
+*.log
