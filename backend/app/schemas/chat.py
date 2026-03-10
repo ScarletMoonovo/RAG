@@ -14,6 +14,8 @@ class ChatRequest(BaseModel):
     provider: str = Field(default="ollama", description="生成模型 Provider")
     # 定义生成模型名称。
     model_name: str | None = Field(default=None, description="生成模型名称")
+    # 定义检索返回数量。
+    top_k: int = Field(default=4, description="检索返回数量")
 
 
 class AnswerSourceItem(BaseModel):
@@ -38,5 +40,7 @@ class ChatResponse(BaseModel):
     provider: str = Field(description="模型 Provider")
     # 定义使用的模型名称。
     model_name: str = Field(description="模型名称")
+    # 定义命中的切片数量。
+    retrieved_count: int = Field(description="命中切片数量")
     # 定义引用来源列表。
     sources: list[AnswerSourceItem] = Field(description="引用来源")

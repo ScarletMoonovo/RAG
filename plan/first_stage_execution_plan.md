@@ -62,7 +62,7 @@
 - [x] 搭建后端基础服务，在 `backend/app/` 中完成配置模块、数据库连接、统一响应结构、异常处理、健康检查和流式响应接口基础能力
 - [x] 实现模型抽象层，拆分 `ChatModelProvider` 与 `EmbeddingProvider` 接口，并提供 `Ollama` 与云 API 两套实现，默认模型配置为 `qwen3:8b` 和 `qwen3-embedding:4b`，同时支持生成模型动态切换与 Embedding 模型切换后重建索引
 - [x] 实现文档导入与索引链路，完成文件上传、文本清洗、`RecursiveCharacterTextSplitter` 切分、向量生成、PGVector 写入、索引任务状态跟踪和失败信息记录，并确保 Embedding Provider 与索引版本强绑定
-- [ ] 实现标准 RAG 问答链路，基于 `as_retriever()`、`create_stuff_documents_chain`、`create_retrieval_chain` 打通检索与生成，并支持在请求级或知识库级选择 `Ollama` 或云端生成模型
+- [x] 实现标准 RAG 问答链路，基于 `as_retriever()`、`create_stuff_documents_chain`、`create_retrieval_chain` 打通检索与生成，并支持在请求级或知识库级选择 `Ollama` 或云端生成模型
 - [ ] 开发前端知识库管理页与文档管理页，支持知识库列表、创建编辑、文档上传、文档状态查看、索引重建触发、模型配置查看和失败原因展示
 - [ ] 开发前端问答页，完成流式消息渲染、引用来源展开、知识库切换，以及 `正在检索知识库`、`正在整理上下文`、`正在生成回答`、`回答完成/失败` 的阶段状态提示
 - [ ] 增加最小可观测能力，记录 `provider`、`model_name`、`question`、`retrieval_query`、`retrieved_chunks`、`prompt_version`、`answer_status`、`latency_ms`、`error_message`，确保可区分检索故障、Provider 故障和流式传输故障

@@ -1,8 +1,11 @@
 """接口基础契约测试。"""
 
+from collections.abc import AsyncGenerator
+
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas.chat import AnswerSourceItem, ChatResponse
 
 
 def test_validation_error_response() -> None:
@@ -44,8 +47,54 @@ def test_business_exception_response() -> None:
     assert response_payload["data"]["provider"] == "unsupported-provider"
 
 
-def test_streaming_chat_response_contract() -> None:
+def test_query_chat_contract(monkeypatch) -> None:
+    """验证问答接口返回统一结构。"""
+    # 构造模拟问答结果，避免依赖真实数据库和模型服务。
+    async def fake_run_rag_query(payload):  # noqa: ANN001
+        return ChatResponse(
+            answer=f"模拟回答：{payload.question}",
+            stage_status="completed",
+            provider="ollama",
+            model_name="qwen3:8b",
+            retrieved_count=1,
+            sources=[
+                AnswerSourceItem(
+                    document_title="模拟文档",
+                    page_no=1,
+                    snippet="模拟片段",
+                )
+            ],
+        )
+
+    # 替换路由层引用的问答执行函数。
+    monkeypatch.setattr("app.api.routes.chat.run_rag_query", fake_run_rag_query)
+
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/chat/query",
+        json={
+            "knowledge_base_id": 1,
+            "question": "请总结请假流程",
+            "provider": "ollama",
+        },
+    )
+    assert response.status_code == 200
+    response_payload = response.json()
+    assert response_payload["code"] == "success"
+    assert response_payload["data"]["retrieved_count"] == 1
+    assert response_payload["data"]["sources"][0]["document_title"] == "模拟文档"
+
+
+def test_streaming_chat_response_contract(monkeypatch) -> None:
     """验证流式问答接口返回基础 SSE 契约。"""
+    async def fake_stream_rag_answer(payload) -> AsyncGenerator[str, None]:  # noqa: ANN001
+        del payload
+        yield "event: status\ndata: {\"stage\":\"retrieving\"}\n\n"
+        yield "event: completed\ndata: {\"stage\":\"completed\"}\n\n"
+
+    # 替换路由层引用的流式执行函数，隔离外部依赖。
+    monkeypatch.setattr("app.api.routes.chat.stream_rag_answer", fake_stream_rag_answer)
+
     # 创建测试客户端，用于消费流式接口。
     client = TestClient(app)
     # 使用流式上下文请求 SSE 接口。
