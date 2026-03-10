@@ -1,9 +1,7 @@
 """问答会话相关模型定义。"""
 
-from __future__ import annotations
-
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -78,17 +76,17 @@ class ChatMessage(Base, BigIntPrimaryKeyMixin):
     # 记录消息正文，存储提问或回答内容。
     content: Mapped[str] = mapped_column(Text, nullable=False, comment="消息正文")
     # 记录生成 Provider，便于结果审计。
-    provider: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, comment="模型 Provider")
+    provider: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="模型 Provider")
     # 记录生成模型名称，便于回放。
-    model_name: Mapped[Optional[str]] = mapped_column(String(128), nullable=True, comment="模型名称")
+    model_name: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="模型名称")
     # 记录 Prompt 版本，便于实验对比。
-    prompt_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, comment="Prompt 版本")
+    prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="Prompt 版本")
     # 记录回答状态，便于前端状态展示。
-    answer_status: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, comment="回答状态")
+    answer_status: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="回答状态")
     # 记录消息耗时，便于观测。
-    latency_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="耗时毫秒数")
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="耗时毫秒数")
     # 记录失败原因，便于定位问题。
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="错误信息")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="错误信息")
     # 记录消息扩展元数据，便于保存流式状态等附加数据。
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata",
@@ -146,9 +144,9 @@ class RetrievalRecord(Base, BigIntPrimaryKeyMixin):
     # 记录检索 TopK 配置。
     top_k: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("4"), comment="TopK 数量")
     # 记录查询向量使用的 Provider。
-    provider: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, comment="检索 Provider")
+    provider: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="检索 Provider")
     # 记录查询向量使用的模型名称。
-    model_name: Mapped[Optional[str]] = mapped_column(String(128), nullable=True, comment="检索模型名称")
+    model_name: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="检索模型名称")
     # 记录命中切片数量。
     retrieved_chunk_count: Mapped[int] = mapped_column(
         Integer,
@@ -157,9 +155,9 @@ class RetrievalRecord(Base, BigIntPrimaryKeyMixin):
         comment="命中切片数量",
     )
     # 记录检索耗时。
-    latency_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="耗时毫秒数")
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="耗时毫秒数")
     # 记录检索错误。
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="错误信息")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="错误信息")
     # 记录检索扩展元数据，如命中切片快照。
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata",
@@ -199,19 +197,19 @@ class AnswerSource(Base, BigIntPrimaryKeyMixin):
         comment="回答消息 ID",
     )
     # 记录关联的检索记录，便于回放命中来源。
-    retrieval_record_id: Mapped[Optional[int]] = mapped_column(
+    retrieval_record_id: Mapped[int | None] = mapped_column(
         ForeignKey("retrieval_record.id", ondelete="SET NULL"),
         nullable=True,
         comment="检索记录 ID",
     )
     # 记录来源文档，便于引用跳转。
-    document_id: Mapped[Optional[int]] = mapped_column(
+    document_id: Mapped[int | None] = mapped_column(
         ForeignKey("document.id", ondelete="SET NULL"),
         nullable=True,
         comment="来源文档 ID",
     )
     # 记录来源切片，便于展示命中片段。
-    document_chunk_id: Mapped[Optional[int]] = mapped_column(
+    document_chunk_id: Mapped[int | None] = mapped_column(
         ForeignKey("document_chunk.id", ondelete="SET NULL"),
         nullable=True,
         comment="来源切片 ID",
@@ -219,11 +217,11 @@ class AnswerSource(Base, BigIntPrimaryKeyMixin):
     # 记录来源排序，保证前端展示顺序稳定。
     source_order: Mapped[int] = mapped_column(Integer, nullable=False, comment="来源排序")
     # 记录来源标签，便于前端卡片展示。
-    source_label: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, comment="来源标签")
+    source_label: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="来源标签")
     # 记录引用片段摘要。
-    snippet: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="引用片段")
+    snippet: Mapped[str | None] = mapped_column(Text, nullable=True, comment="引用片段")
     # 记录检索分数，便于分析命中质量。
-    score: Mapped[Optional[float]] = mapped_column(Float, nullable=True, comment="检索分数")
+    score: Mapped[float | None] = mapped_column(Float, nullable=True, comment="检索分数")
     # 记录来源扩展元数据。
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata",

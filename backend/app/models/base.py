@@ -1,9 +1,6 @@
 """SQLAlchemy 基础模型定义。"""
 
-from __future__ import annotations
-
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import BigInteger, DateTime, MetaData, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -49,7 +46,7 @@ class SoftDeleteMixin:
     """为需要软删除的表提供删除时间字段。"""
 
     # 记录逻辑删除时间，未删除时保持为空。
-    deleted_at: Mapped[Optional[datetime]] = mapped_column(
+    deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
         comment="逻辑删除时间",

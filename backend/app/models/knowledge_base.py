@@ -1,8 +1,6 @@
 """知识库相关模型定义。"""
 
-from __future__ import annotations
-
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import BigInteger, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -25,9 +23,9 @@ class KnowledgeBase(Base, BigIntPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin
     # 定义知识库编码，用于唯一标识知识库。
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, comment="知识库编码")
     # 定义知识库描述，便于维护人员理解用途。
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="知识库描述")
+    description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="知识库描述")
     # 定义知识库所有者，后续可扩展权限体系。
-    owner_id: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, comment="所有者 ID")
+    owner_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, comment="所有者 ID")
     # 定义知识库状态，控制是否允许写入与检索。
     status: Mapped[str] = mapped_column(
         String(32),
@@ -71,7 +69,7 @@ class KnowledgeBase(Base, BigIntPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin
         comment="默认向量模型名称",
     )
     # 记录当前生效的索引版本，用于检索切换。
-    active_index_version: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="生效索引版本")
+    active_index_version: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="生效索引版本")
     # 存放知识库级扩展字段，便于后续低成本演进。
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata",

@@ -1,9 +1,7 @@
 """文档与索引相关模型定义。"""
 
-from __future__ import annotations
-
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -44,15 +42,15 @@ class Document(Base, BigIntPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     # 记录文档来源类型，如文件、URL 或手工录入。
     source_type: Mapped[str] = mapped_column(String(32), nullable=False, comment="来源类型")
     # 记录文档来源地址，便于追溯原始文件。
-    source_uri: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="来源地址")
+    source_uri: Mapped[str | None] = mapped_column(Text, nullable=True, comment="来源地址")
     # 记录 MIME 类型，便于解析器路由。
-    mime_type: Mapped[Optional[str]] = mapped_column(String(128), nullable=True, comment="MIME 类型")
+    mime_type: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="MIME 类型")
     # 记录文件摘要，便于重复导入检测。
-    file_hash: Mapped[Optional[str]] = mapped_column(String(128), nullable=True, comment="文件哈希")
+    file_hash: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="文件哈希")
     # 记录文件大小，便于基础运维观察。
-    file_size: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, comment="文件大小")
+    file_size: Mapped[int | None] = mapped_column(BigInteger, nullable=True, comment="文件大小")
     # 记录文档语言，便于后续多语言优化。
-    language: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, comment="文档语言")
+    language: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="文档语言")
     # 记录解析状态，支撑文档管理页状态展示。
     parse_status: Mapped[str] = mapped_column(
         String(32),
@@ -76,7 +74,7 @@ class Document(Base, BigIntPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
         comment="扩展元数据",
     )
     # 记录文档创建人，预留审计扩展能力。
-    created_by: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True, comment="创建人 ID")
+    created_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True, comment="创建人 ID")
 
     # 关联所属知识库对象。
     knowledge_base = relationship("KnowledgeBase", back_populates="documents")
@@ -121,21 +119,21 @@ class DocumentChunk(Base, BigIntPrimaryKeyMixin):
         comment="切片类型",
     )
     # 记录章节标题，便于引用展示。
-    title: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, comment="小节标题")
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="小节标题")
     # 记录页码，便于 PDF 等文档回溯。
-    page_no: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="页码")
+    page_no: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="页码")
     # 记录 token 数量，便于切片策略优化。
-    token_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Token 数量")
+    token_count: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="Token 数量")
     # 记录字符数量，便于文本长度控制。
-    char_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="字符数量")
+    char_count: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="字符数量")
     # 记录切片正文，作为引用内容来源。
     content: Mapped[str] = mapped_column(Text, nullable=False, comment="切片正文")
     # 记录切片预览，便于管理页摘要展示。
-    content_preview: Mapped[Optional[str]] = mapped_column(String(500), nullable=True, comment="切片预览")
+    content_preview: Mapped[str | None] = mapped_column(String(500), nullable=True, comment="切片预览")
     # 记录原文起始偏移，便于定位。
-    start_offset: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="起始偏移")
+    start_offset: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="起始偏移")
     # 记录原文结束偏移，便于定位。
-    end_offset: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="结束偏移")
+    end_offset: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="结束偏移")
     # 记录切片扩展元数据，便于附加结构信息。
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata",
@@ -175,7 +173,7 @@ class IndexTask(Base, BigIntPrimaryKeyMixin, TimestampMixin):
         comment="所属知识库 ID",
     )
     # 记录任务所属文档，整库重建时允许为空。
-    document_id: Mapped[Optional[int]] = mapped_column(
+    document_id: Mapped[int | None] = mapped_column(
         ForeignKey("document.id", ondelete="SET NULL"),
         nullable=True,
         comment="所属文档 ID",
@@ -212,19 +210,19 @@ class IndexTask(Base, BigIntPrimaryKeyMixin, TimestampMixin):
     # 记录生成的切片数量，便于观测任务规模。
     chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), comment="切片数量")
     # 记录任务开始时间，便于统计耗时。
-    started_at: Mapped[Optional[datetime]] = mapped_column(
+    started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
         comment="开始时间",
     )
     # 记录任务结束时间，便于统计耗时。
-    finished_at: Mapped[Optional[datetime]] = mapped_column(
+    finished_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
         comment="结束时间",
     )
     # 记录失败原因，便于排障。
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True, comment="错误信息")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True, comment="错误信息")
     # 记录任务扩展元数据，便于后续扩展。
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata",
