@@ -42,8 +42,13 @@ class OllamaChatProvider(ChatModelProvider):
         """调用 Ollama 生成文本。"""
         # 校验当前 Provider 配置，避免空地址直接发请求。
         self._ensure_provider_configured()
-        # 构造请求体，关闭流式模式以返回完整文本。
-        payload = {"model": model_name, "prompt": prompt, "stream": False}
+        # 构造请求体，关闭流式和 thinking 模式以返回直接答案。
+        payload = {
+            "model": model_name,
+            "prompt": prompt,
+            "stream": False,
+            "think": False,
+        }
         # 调用 Ollama 生成接口。
         response_payload = await _post_ollama_json(path="/api/generate", payload=payload)
         # 解析生成文本字段。
@@ -139,8 +144,11 @@ async def _post_ollama_json(path: str, payload: dict[str, Any]) -> dict[str, Any
     # 统一拼接请求地址，避免不同调用方重复处理路径。
     request_url = f"{settings.ollama_base_url.rstrip('/')}{path}"
     try:
-        # 创建异步客户端并发送请求。
-        async with httpx.AsyncClient(timeout=settings.ollama_timeout_seconds) as client:
+        # 关闭环境变量代理继承，避免本地 Ollama 请求误走系统代理。
+        async with httpx.AsyncClient(
+            timeout=settings.ollama_timeout_seconds,
+            trust_env=False,
+        ) as client:
             response = await client.post(request_url, json=payload)
         # 对非 2xx 状态码主动抛出异常。
         response.raise_for_status()

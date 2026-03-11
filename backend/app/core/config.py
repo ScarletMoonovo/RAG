@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
     ollama_chat_model: str = Field(default="qwen3:8b", alias="OLLAMA_CHAT_MODEL")
     ollama_embed_model: str = Field(default="qwen3-embedding:4b", alias="OLLAMA_EMBED_MODEL")
-    ollama_timeout_seconds: float = Field(default=60.0, alias="OLLAMA_TIMEOUT_SECONDS")
+    ollama_timeout_seconds: float = Field(default=180.0, alias="OLLAMA_TIMEOUT_SECONDS")
 
     # 定义默认 Provider 选择。
     default_chat_provider: str = Field(default="ollama", alias="DEFAULT_CHAT_PROVIDER")
