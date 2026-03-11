@@ -65,7 +65,7 @@
 - [x] 实现标准 RAG 问答链路，基于 `as_retriever()`、`create_stuff_documents_chain`、`create_retrieval_chain` 打通检索与生成，并支持在请求级或知识库级选择 `Ollama` 或云端生成模型
 - [x] 开发前端知识库管理页与文档管理页，支持知识库列表、创建编辑、文档上传、文档状态查看、索引重建触发、模型配置查看和失败原因展示
 - [x] 开发前端问答页，完成流式消息渲染、引用来源展开、知识库切换，以及 `正在检索知识库`、`正在整理上下文`、`正在生成回答`、`回答完成/失败` 的阶段状态提示
-- [ ] 增加最小可观测能力，记录 `provider`、`model_name`、`question`、`retrieval_query`、`retrieved_chunks`、`prompt_version`、`answer_status`、`latency_ms`、`error_message`，确保可区分检索故障、Provider 故障和流式传输故障
+- [x] 增加最小可观测能力，记录 `provider`、`model_name`、`question`、`retrieval_query`、`retrieved_chunks`、`prompt_version`、`answer_status`、`latency_ms`、`error_message`，确保可区分检索故障、Provider 故障和流式传输故障
 - [ ] 编写并执行验证项，包括数据库迁移检查、Ollama 连接测试、云 API 连接测试、索引链路冒烟测试、流式问答联调测试，以及“无命中返回依据不足”“Ollama 不可用时切换云 API”“Embedding 模型切换后需重建索引”“流式中断提示”等边界场景验证
 
 ## 5. 交付结果
