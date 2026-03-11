@@ -75,6 +75,13 @@ conda run -n rag alembic upgrade head
 conda run -n rag python -c "import sys; sys.path.insert(0, 'backend'); from app.db.session import check_database_connection; print(check_database_connection())"
 ```
 
+如需执行第一阶段验证脚本：
+
+```bash
+cd backend
+conda run -n rag python scripts/run_phase1_validation.py
+```
+
 建议预拉取模型：
 
 ```bash
