@@ -26,3 +26,4 @@ coverage/
 logs/
 tmp/
 *.log
+backend/storage/
