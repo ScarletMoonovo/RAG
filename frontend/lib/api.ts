@@ -149,6 +149,64 @@ export type DocumentUploadResponse = {
 };
 
 /**
+ * 定义前端引用来源结构。
+ */
+export type AnswerSourceItem = {
+  documentTitle: string;
+  pageNo: number;
+  snippet: string;
+};
+
+/**
+ * 定义问答请求结构。
+ */
+export type ChatRequestPayload = {
+  knowledgeBaseId: number;
+  question: string;
+  provider: string;
+  modelName?: string;
+  topK: number;
+};
+
+/**
+ * 定义阶段状态事件结构。
+ */
+export type ChatStatusEvent = {
+  stage: string;
+  message: string;
+};
+
+/**
+ * 定义完成事件结构。
+ */
+export type ChatCompletedEvent = {
+  stage: string;
+  provider: string;
+  modelName: string;
+  retrievedCount: number;
+  sources: AnswerSourceItem[];
+  answer?: string;
+};
+
+/**
+ * 定义错误事件结构。
+ */
+export type ChatErrorEvent = {
+  stage: string;
+  message: string;
+};
+
+/**
+ * 定义流式问答回调结构。
+ */
+type StreamChatHandlers = {
+  onStatus?: (event: ChatStatusEvent) => void;
+  onChunk?: (content: string) => void;
+  onCompleted?: (event: ChatCompletedEvent) => void;
+  onError?: (event: ChatErrorEvent) => void;
+};
+
+/**
  * 返回当前 API 基础地址。
  */
 function getApiBaseUrl() {
@@ -283,6 +341,79 @@ export async function reindexDocument(documentId: number): Promise<IndexTaskItem
 }
 
 /**
+ * 执行流式问答请求。
+ */
+export async function streamChatAnswer(
+  payload: ChatRequestPayload,
+  handlers: StreamChatHandlers,
+  signal?: AbortSignal
+): Promise<void> {
+  // 按后端接口约定组织问答请求体。
+  const requestBody = JSON.stringify({
+    knowledge_base_id: payload.knowledgeBaseId,
+    question: payload.question,
+    provider: payload.provider,
+    model_name: payload.modelName,
+    top_k: payload.topK
+  });
+  // 发送流式问答请求，并声明期望接收 SSE 响应。
+  const response = await fetch(`${getApiBaseUrl()}/chat/query-stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream"
+    },
+    body: requestBody,
+    cache: "no-store",
+    signal
+  });
+  if (!response.ok) {
+    // 当流式接口直接返回错误状态码时，尽量读取错误文本。
+    const errorText = await response.text();
+    throw new Error(errorText || "流式问答请求失败");
+  }
+  if (response.body === null) {
+    // 当浏览器未返回可读流时，直接抛出错误避免页面假死。
+    throw new Error("当前环境不支持流式响应读取");
+  }
+
+  // 逐块读取 SSE 响应体。
+  const reader = response.body.getReader();
+  /** 保存流式文本解码器。 */
+  const decoder = new TextDecoder("utf-8");
+  /** 保存尚未解析完成的缓冲文本。 */
+  let pendingText = "";
+
+  while (true) {
+    // 读取下一个响应块。
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    // 将当前块拼接到缓冲区，并按事件分隔符拆分。
+    pendingText += decoder.decode(value, { stream: true });
+    const eventBlocks = pendingText.split("\n\n");
+    pendingText = eventBlocks.pop() ?? "";
+    for (const eventBlock of eventBlocks) {
+      // 对每个完整事件块执行解析和分发。
+      const parsedEvent = parseSseEvent(eventBlock);
+      if (parsedEvent === null) {
+        continue;
+      }
+      dispatchSseEvent(parsedEvent.eventName, parsedEvent.data, handlers);
+    }
+  }
+
+  // 在流结束时尝试解析最后残留的事件块。
+  if (pendingText.trim()) {
+    const parsedEvent = parseSseEvent(pendingText);
+    if (parsedEvent !== null) {
+      dispatchSseEvent(parsedEvent.eventName, parsedEvent.data, handlers);
+    }
+  }
+}
+
+/**
  * 将后端知识库项映射为前端结构。
  */
 function mapKnowledgeBaseItem(item: BackendKnowledgeBaseItem): KnowledgeBaseItem {
@@ -337,4 +468,73 @@ function mapIndexTaskItem(item: BackendIndexTaskItem): IndexTaskItem {
     chunkCount: item.chunk_count,
     errorMessage: item.error_message
   };
+}
+
+/**
+ * 解析单个 SSE 事件块。
+ */
+function parseSseEvent(eventBlock: string): { eventName: string; data: unknown } | null {
+  // 逐行拆分事件块，提取事件名和数据体。
+  const eventLines = eventBlock.split("\n");
+  /** 保存事件名称。 */
+  let eventName = "";
+  /** 保存事件数据文本。 */
+  let dataText = "";
+  for (const eventLine of eventLines) {
+    if (eventLine.startsWith("event:")) {
+      eventName = eventLine.slice("event:".length).trim();
+    }
+    if (eventLine.startsWith("data:")) {
+      dataText = eventLine.slice("data:".length).trim();
+    }
+  }
+  if (!eventName || !dataText) {
+    return null;
+  }
+  return {
+    eventName,
+    data: JSON.parse(dataText)
+  };
+}
+
+/**
+ * 分发 SSE 事件到前端回调。
+ */
+function dispatchSseEvent(eventName: string, data: unknown, handlers: StreamChatHandlers) {
+  // 按事件类型调用对应回调，统一收口前端消费逻辑。
+  if (eventName === "status") {
+    handlers.onStatus?.(data as ChatStatusEvent);
+    return;
+  }
+  if (eventName === "chunk") {
+    const chunkPayload = data as { content?: string };
+    handlers.onChunk?.(chunkPayload.content ?? "");
+    return;
+  }
+  if (eventName === "completed") {
+    const completedPayload = data as {
+      stage: string;
+      provider: string;
+      model_name: string;
+      retrieved_count: number;
+      sources: Array<{ document_title: string; page_no: number; snippet: string }>;
+      answer?: string;
+    };
+    handlers.onCompleted?.({
+      stage: completedPayload.stage,
+      provider: completedPayload.provider,
+      modelName: completedPayload.model_name,
+      retrievedCount: completedPayload.retrieved_count,
+      sources: completedPayload.sources.map((sourceItem) => ({
+        documentTitle: sourceItem.document_title,
+        pageNo: sourceItem.page_no,
+        snippet: sourceItem.snippet
+      })),
+      answer: completedPayload.answer
+    });
+    return;
+  }
+  if (eventName === "error") {
+    handlers.onError?.(data as ChatErrorEvent);
+  }
 }

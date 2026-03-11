@@ -266,6 +266,7 @@ a {
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.84);
   line-height: 1.8;
+  white-space: pre-wrap;
 }
 
 .action-row {
@@ -427,6 +428,23 @@ a {
   line-height: 1.4;
 }
 
+.chat-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.example-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.example-chip {
+  border-radius: 16px;
+}
+
 .status-timeline,
 .source-list {
   display: grid;
@@ -475,7 +493,8 @@ a {
   .summary-grid,
   .card-grid,
   .form-grid,
-  .info-grid {
+  .info-grid,
+  .chat-meta-grid {
     grid-template-columns: 1fr;
   }
 
