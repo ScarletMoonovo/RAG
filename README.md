@@ -96,6 +96,12 @@ ollama pull qwen3-embedding:4b
 1. [backend/.env.example](/Users/zhaoyucheng/Desktop/Project/RAG/backend/.env.example)
 2. [frontend/.env.local.example](/Users/zhaoyucheng/Desktop/Project/RAG/frontend/.env.local.example)
 
+## 部署补充文档
+
+如果后续准备在 `Linux` 服务器上用 Docker 部署 `Ollama`，请参考：
+
+1. [ollama_linux_docker_deployment.md](/Users/zhaoyucheng/Desktop/Project/RAG/docs/ollama_linux_docker_deployment.md)
+
 ## 当前状态
 
 当前代码以“项目骨架初始化”为主，已经包含：
