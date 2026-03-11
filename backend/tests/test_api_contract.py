@@ -4,8 +4,10 @@ from collections.abc import AsyncGenerator
 
 from fastapi.testclient import TestClient
 
+from app.db import get_db
 from app.main import app
 from app.schemas.chat import AnswerSourceItem, ChatResponse
+from app.schemas.knowledge_base import KnowledgeBaseItem
 
 
 def test_validation_error_response() -> None:
@@ -152,3 +154,99 @@ def test_model_runtime_endpoint_reindex_hint() -> None:
     assert response.status_code == 200
     # 断言响应体中明确提示需要重建索引。
     assert response.json()["data"]["embedding_switch_requires_reindex"] is True
+
+
+def test_knowledge_base_list_contract(monkeypatch) -> None:
+    """验证知识库列表接口返回统一结构。"""
+    # 构造假的数据库依赖，避免测试触发真实数据库连接。
+    def fake_get_db():  # noqa: ANN202
+        yield object()
+
+    # 构造假的知识库列表服务返回，隔离数据库依赖。
+    def fake_list_knowledge_bases(session):  # noqa: ANN001
+        del session
+        return [
+            KnowledgeBaseItem(
+                id=1,
+                name="企业制度知识库",
+                code="policy_kb",
+                description="用于测试的知识库。",
+                status="active",
+                default_chat_provider="ollama",
+                default_chat_model="qwen3:8b",
+                default_embed_provider="ollama",
+                default_embed_model="qwen3-embedding:4b",
+                active_index_version=1,
+                document_count=2,
+                latest_index_status="completed",
+                updated_at="2026-03-11 12:00:00",
+            )
+        ]
+
+    # 覆盖依赖和服务实现，确保测试只关注响应契约。
+    app.dependency_overrides[get_db] = fake_get_db
+    monkeypatch.setattr("app.api.routes.knowledge_bases.list_knowledge_bases", fake_list_knowledge_bases)
+
+    client = TestClient(app)
+    response = client.get("/api/v1/knowledge-bases")
+
+    # 清理依赖覆盖，避免影响其他测试。
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    response_payload = response.json()
+    assert response_payload["code"] == "success"
+    assert response_payload["data"]["items"][0]["document_count"] == 2
+    assert response_payload["data"]["items"][0]["default_embed_model"] == "qwen3-embedding:4b"
+
+
+def test_knowledge_base_create_contract(monkeypatch) -> None:
+    """验证知识库创建接口返回统一结构。"""
+    # 构造假的数据库依赖，避免测试触发真实数据库连接。
+    def fake_get_db():  # noqa: ANN202
+        yield object()
+
+    # 构造假的创建服务返回，隔离数据库依赖。
+    def fake_create_knowledge_base(session, payload):  # noqa: ANN001
+        del session
+        return KnowledgeBaseItem(
+            id=3,
+            name=payload.name,
+            code=payload.code,
+            description=payload.description,
+            status="active",
+            default_chat_provider=payload.default_chat_provider,
+            default_chat_model=payload.default_chat_model,
+            default_embed_provider=payload.default_embed_provider,
+            default_embed_model=payload.default_embed_model,
+            active_index_version=0,
+            document_count=0,
+            latest_index_status="pending",
+            updated_at="2026-03-11 12:30:00",
+        )
+
+    # 覆盖依赖和服务实现，确保测试只关注响应契约。
+    app.dependency_overrides[get_db] = fake_get_db
+    monkeypatch.setattr("app.api.routes.knowledge_bases.create_knowledge_base", fake_create_knowledge_base)
+
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/knowledge-bases",
+        json={
+            "name": "新知识库",
+            "code": "new_kb",
+            "description": "用于测试创建能力",
+            "default_chat_provider": "ollama",
+            "default_chat_model": "qwen3:8b",
+            "default_embed_provider": "ollama",
+            "default_embed_model": "qwen3-embedding:4b",
+        },
+    )
+
+    # 清理依赖覆盖，避免影响其他测试。
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    response_payload = response.json()
+    assert response_payload["message"] == "知识库创建成功"
+    assert response_payload["data"]["code"] == "new_kb"
