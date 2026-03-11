@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from time import perf_counter
 from typing import Any
 
 from langchain.chains import create_retrieval_chain
@@ -15,6 +16,7 @@ from langchain_core.runnables import RunnableLambda
 
 from app.core.streaming import format_sse_event
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.chat_trace_service import ChatTraceRecorder
 from app.services.model_provider_service import resolve_chat_runtime
 from app.services.model_providers.factory import get_chat_provider
 from app.services.retrieval_service import KnowledgeBaseChunkRetriever, build_answer_sources
@@ -37,42 +39,109 @@ RAG_PROMPT_TEMPLATE = ChatPromptTemplate.from_messages(
 
 async def run_rag_query(payload: ChatRequest) -> ChatResponse:
     """执行标准 RAG 问答链路。"""
-    # 解析当前请求的生成模型运行时。
-    chat_runtime = resolve_chat_runtime(provider_name=payload.provider, model_name=payload.model_name)
-    # 构造知识库检索器，后续交给 LangChain Retrieval Chain 使用。
-    retriever = KnowledgeBaseChunkRetriever(
-        knowledge_base_id=payload.knowledge_base_id,
-        top_k=payload.top_k,
-    )
-
-    # 先进行一次检索，便于无命中时直接返回依据不足提示，同时复用缓存避免重复查询。
-    retrieved_documents = await asyncio.to_thread(retriever.invoke, payload.question)
-    if not retrieved_documents:
-        return ChatResponse(
-            answer="未在知识库中检索到相关内容，当前无法给出可靠答案。",
-            stage_status="no_context",
-            provider=chat_runtime.provider_name,
-            model_name=chat_runtime.model_name,
-            retrieved_count=0,
-            sources=[],
+    # 记录本次问答总耗时起点。
+    query_started_at = perf_counter()
+    # 创建链路追踪记录器，用于写入最小观测数据。
+    trace_recorder = ChatTraceRecorder()
+    try:
+        # 先记录用户问题，保证后续检索与回答都能关联到同一链路。
+        trace_recorder.record_user_message(
+            knowledge_base_id=payload.knowledge_base_id,
+            question=payload.question,
+            top_k=payload.top_k,
+            requested_provider=payload.provider,
+            requested_model_name=payload.model_name,
         )
 
-    # 基于 Retriever 和 LLM Runnable 组装标准 Retrieval Chain。
-    rag_chain = _build_rag_chain(retriever=retriever, chat_runtime=chat_runtime)
-    chain_result = await asyncio.to_thread(rag_chain.invoke, {"input": payload.question})
+        # 解析当前请求的生成模型运行时。
+        chat_runtime = resolve_chat_runtime(provider_name=payload.provider, model_name=payload.model_name)
+        # 构造知识库检索器，后续交给 LangChain Retrieval Chain 使用。
+        retriever = KnowledgeBaseChunkRetriever(
+            knowledge_base_id=payload.knowledge_base_id,
+            top_k=payload.top_k,
+        )
 
-    # 读取 Retrieval Chain 输出，提取答案和上下文。
-    answer_text = str(chain_result.get("answer", "")).strip()
-    context_documents = list(chain_result.get("context", []))
-    source_items = build_answer_sources(context_documents)
-    return ChatResponse(
-        answer=answer_text,
-        stage_status="completed",
-        provider=chat_runtime.provider_name,
-        model_name=chat_runtime.model_name,
-        retrieved_count=len(context_documents),
-        sources=source_items,
-    )
+        # 先进行一次检索，便于无命中时直接返回依据不足提示，同时复用缓存避免重复查询。
+        try:
+            retrieved_documents = await asyncio.to_thread(retriever.invoke, payload.question)
+        except Exception:  # noqa: BLE001
+            trace_recorder.record_retrieval(
+                knowledge_base_id=payload.knowledge_base_id,
+                retrieval_trace=retriever.get_last_retrieval_trace(),
+            )
+            raise
+        retrieval_trace = retriever.get_last_retrieval_trace()
+        trace_recorder.record_retrieval(
+            knowledge_base_id=payload.knowledge_base_id,
+            retrieval_trace=retrieval_trace,
+        )
+        if not retrieved_documents:
+            answer_text = "未在知识库中检索到相关内容，当前无法给出可靠答案。"
+            total_latency_ms = int((perf_counter() - query_started_at) * 1000)
+            trace_recorder.record_assistant_message(
+                knowledge_base_id=payload.knowledge_base_id,
+                answer_text=answer_text,
+                provider=chat_runtime.provider_name,
+                model_name=chat_runtime.model_name,
+                answer_status="no_context",
+                latency_ms=total_latency_ms,
+                retrieved_count=0,
+            )
+            return ChatResponse(
+                answer=answer_text,
+                stage_status="no_context",
+                provider=chat_runtime.provider_name,
+                model_name=chat_runtime.model_name,
+                retrieved_count=0,
+                sources=[],
+            )
+
+        # 基于 Retriever 和 LLM Runnable 组装标准 Retrieval Chain。
+        rag_chain = _build_rag_chain(retriever=retriever, chat_runtime=chat_runtime)
+        chain_result = await asyncio.to_thread(rag_chain.invoke, {"input": payload.question})
+
+        # 读取 Retrieval Chain 输出，提取答案和上下文。
+        answer_text = str(chain_result.get("answer", "")).strip()
+        context_documents = list(chain_result.get("context", []))
+        source_items = build_answer_sources(context_documents)
+        total_latency_ms = int((perf_counter() - query_started_at) * 1000)
+        trace_recorder.record_assistant_message(
+            knowledge_base_id=payload.knowledge_base_id,
+            answer_text=answer_text,
+            provider=chat_runtime.provider_name,
+            model_name=chat_runtime.model_name,
+            answer_status="completed",
+            latency_ms=total_latency_ms,
+            retrieved_count=len(context_documents),
+        )
+        trace_recorder.record_answer_sources(
+            source_items=source_items,
+            retrieved_chunks=retrieval_trace.get("retrieved_chunks", []),
+        )
+        return ChatResponse(
+            answer=answer_text,
+            stage_status="completed",
+            provider=chat_runtime.provider_name,
+            model_name=chat_runtime.model_name,
+            retrieved_count=len(context_documents),
+            sources=source_items,
+        )
+    except Exception as exc:  # noqa: BLE001
+        # 在主链路异常时写入失败回答记录，便于后续排障。
+        total_latency_ms = int((perf_counter() - query_started_at) * 1000)
+        trace_recorder.record_assistant_message(
+            knowledge_base_id=payload.knowledge_base_id,
+            answer_text="",
+            provider=payload.provider,
+            model_name=payload.model_name,
+            answer_status="failed",
+            latency_ms=total_latency_ms,
+            error_message=str(exc),
+        )
+        raise
+    finally:
+        # 无论主链路是否成功，都释放追踪会话。
+        trace_recorder.close()
 
 
 async def stream_rag_answer(payload: ChatRequest):

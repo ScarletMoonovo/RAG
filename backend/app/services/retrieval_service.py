@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from time import perf_counter
 from typing import Any
 
 from langchain_core.documents import Document as LangChainDocument
@@ -32,12 +33,27 @@ class KnowledgeBaseChunkRetriever(BaseRetriever):
     model_config = ConfigDict(arbitrary_types_allowed=True)
     # 定义查询缓存，避免同一问题在同一次请求中重复检索。
     _query_cache: dict[str, list[LangChainDocument]] = PrivateAttr(default_factory=dict)
+    # 定义最近一次检索追踪数据，便于问答服务记录观测信息。
+    _last_retrieval_trace: dict[str, Any] = PrivateAttr(default_factory=dict)
 
     def _get_relevant_documents(self, query: str) -> list[LangChainDocument]:
         """同步检索相关文档。"""
+        # 记录检索开始时间，便于计算检索耗时。
+        retrieval_started_at = perf_counter()
         # 同一请求中如已检索过相同问题，直接复用缓存结果。
         cached_documents = self._query_cache.get(query)
         if cached_documents is not None:
+            self._last_retrieval_trace = {
+                "retrieval_query": query,
+                "retrieval_mode": self.search_type,
+                "top_k": self.top_k,
+                "provider": self._last_retrieval_trace.get("provider"),
+                "model_name": self._last_retrieval_trace.get("model_name"),
+                "retrieved_chunk_count": len(cached_documents),
+                "latency_ms": self._last_retrieval_trace.get("latency_ms", 0),
+                "error_message": None,
+                "retrieved_chunks": build_retrieved_chunk_snapshots(cached_documents),
+            }
             return cached_documents
 
         # 创建数据库会话，查询当前知识库的生效索引和切片数据。
@@ -128,11 +144,44 @@ class KnowledgeBaseChunkRetriever(BaseRetriever):
                 )
                 for chunk, document, distance in rows
             ]
+            # 记录最近一次检索的结构化追踪信息，供后续落库。
+            self._last_retrieval_trace = {
+                "retrieval_query": query,
+                "retrieval_mode": self.search_type,
+                "top_k": self.top_k,
+                "provider": embedding_runtime.provider_name,
+                "model_name": embedding_runtime.model_name,
+                "retrieved_chunk_count": len(retrieved_documents),
+                "latency_ms": int((perf_counter() - retrieval_started_at) * 1000),
+                "error_message": None,
+                "retrieved_chunks": build_retrieved_chunk_snapshots(retrieved_documents),
+                "active_index_version": knowledge_base.active_index_version,
+                "index_task_id": active_index_task.id,
+            }
             self._query_cache[query] = retrieved_documents
             return retrieved_documents
+        except Exception as exc:  # noqa: BLE001
+            # 在检索失败时保留追踪信息，便于上层记录失败原因。
+            self._last_retrieval_trace = {
+                "retrieval_query": query,
+                "retrieval_mode": self.search_type,
+                "top_k": self.top_k,
+                "provider": None,
+                "model_name": None,
+                "retrieved_chunk_count": 0,
+                "latency_ms": int((perf_counter() - retrieval_started_at) * 1000),
+                "error_message": str(exc),
+                "retrieved_chunks": [],
+            }
+            raise
         finally:
             # 确保数据库会话及时关闭，避免连接泄漏。
             session.close()
+
+    def get_last_retrieval_trace(self) -> dict[str, Any]:
+        """返回最近一次检索追踪信息。"""
+        # 返回追踪字典副本，避免调用方误改内部状态。
+        return dict(self._last_retrieval_trace)
 
 
 def build_answer_sources(documents: list[LangChainDocument]) -> list[AnswerSourceItem]:
@@ -144,5 +193,21 @@ def build_answer_sources(documents: list[LangChainDocument]) -> list[AnswerSourc
             page_no=int(document.metadata.get("page_no") or 0),
             snippet=document.page_content[:200],
         )
+        for document in documents
+    ]
+
+
+def build_retrieved_chunk_snapshots(documents: list[LangChainDocument]) -> list[dict[str, Any]]:
+    """将检索命中结果转换为结构化快照。"""
+    # 将命中切片收敛为简要字段，避免元数据过大。
+    return [
+        {
+            "document_id": document.metadata.get("document_id"),
+            "document_chunk_id": document.metadata.get("document_chunk_id"),
+            "document_title": str(document.metadata.get("document_title", "未知文档")),
+            "page_no": int(document.metadata.get("page_no") or 0),
+            "score": float(document.metadata.get("score") or 0.0),
+            "snippet": document.page_content[:200],
+        }
         for document in documents
     ]
