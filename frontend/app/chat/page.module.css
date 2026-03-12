@@ -1,0 +1,346 @@
+.pageStack {
+  display: grid;
+  gap: 24px;
+}
+
+.heroCard,
+.panelCard,
+.noticeCard {
+  padding: 26px;
+  border: 1px solid rgba(22, 35, 59, 0.08);
+  border-radius: 32px;
+  background: rgba(255, 251, 245, 0.82);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+}
+
+.heroCardEmphasis {
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, 0.88), rgba(255, 250, 244, 0.72)),
+    rgba(255, 251, 245, 0.82);
+}
+
+.heroCardSubtle {
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.heroSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.85fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.sectionKicker,
+.sectionBadge,
+.highlightLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.heroTitle,
+.sectionHeader h2,
+.highlightTitle,
+.metricValue {
+  font-family: var(--font-heading), "SFMono-Regular", monospace;
+}
+
+.heroTitle {
+  margin: 14px 0;
+  font-size: clamp(2.2rem, 3.4vw, 3.3rem);
+  line-height: 1.02;
+  letter-spacing: -0.06em;
+}
+
+.heroDescription,
+.highlightDescription,
+.metricNote,
+.infoCard p,
+.rowMuted,
+.noticeCard {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.heroDescription {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 15px;
+}
+
+.highlightCard {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 22px;
+  border: 1px solid rgba(22, 35, 59, 0.08);
+  border-radius: 26px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(243, 247, 255, 0.78));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.highlightTitle {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.highlightDescription {
+  margin: 0;
+  font-size: 14px;
+}
+
+.cardGrid,
+.summaryGrid,
+.formGrid {
+  display: grid;
+  gap: 16px;
+}
+
+.cardGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cardGrid3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.summaryGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.infoCard,
+.metricCard {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid rgba(22, 35, 59, 0.08);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.infoCard p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.metricLabel {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.metricValue {
+  display: block;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.06em;
+}
+
+.metricValueSm {
+  font-size: 1.35rem;
+  line-height: 1.35;
+}
+
+.metricNote {
+  margin: 0;
+  font-size: 13px;
+}
+
+.noticeCard {
+  padding: 16px 20px;
+}
+
+.noticeCardError {
+  background: rgba(180, 83, 9, 0.1);
+  color: var(--warning);
+}
+
+.chatLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+  gap: 22px;
+}
+
+.chatCard {
+  padding: 24px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.formGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fieldBlock {
+  display: grid;
+  gap: 8px;
+}
+
+.fieldBlockFull {
+  grid-column: 1 / -1;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fieldInput,
+.fieldTextarea {
+  width: 100%;
+  border: 1px solid rgba(22, 35, 59, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-primary);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.fieldInput:hover,
+.fieldTextarea:hover {
+  border-color: rgba(37, 99, 235, 0.22);
+}
+
+.fieldInput {
+  min-height: 50px;
+  padding: 0 14px;
+}
+
+.fieldTextarea {
+  padding: 14px;
+  resize: vertical;
+}
+
+.exampleChipList,
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+  cursor: pointer;
+}
+
+.primaryButton:hover,
+.secondaryButton:hover {
+  transform: translateY(-1px);
+}
+
+.primaryButton {
+  border: 1px solid transparent;
+  background: linear-gradient(120deg, var(--accent), var(--accent-strong));
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.24);
+}
+
+.secondaryButton {
+  border: 1px solid rgba(22, 35, 59, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-primary);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  transform: none;
+  cursor: not-allowed;
+  opacity: 0.56;
+  box-shadow: none;
+}
+
+.exampleChip {
+  border-radius: 18px;
+}
+
+.streamBox {
+  display: grid;
+  gap: 16px;
+  min-height: 260px;
+  padding: 18px;
+  border: 1px dashed rgba(37, 99, 235, 0.26);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(244, 247, 252, 0.88)),
+    rgba(255, 255, 255, 0.9);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.streamBoxHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(22, 35, 59, 0.08);
+}
+
+@media (max-width: 1180px) {
+  .cardGrid3,
+  .summaryGrid,
+  .heroSplit,
+  .chatLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .heroCard,
+  .panelCard,
+  .noticeCard {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .cardGrid,
+  .cardGrid3,
+  .summaryGrid,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .streamBoxHeader,
+  .sectionHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

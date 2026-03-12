@@ -11,6 +11,8 @@ import {
   updateKnowledgeBase
 } from "@/lib/api";
 
+import styles from "./page.module.css";
+
 const defaultFormValues: KnowledgeBaseFormValues = {
   name: "",
   code: "",
@@ -174,56 +176,87 @@ export default function KnowledgeBasesPage() {
   const attentionCount = knowledgeBaseItems.filter(
     (knowledgeBaseItem) => knowledgeBaseItem.latestIndexStatus !== "completed"
   ).length;
+  /** 定义当前页面的治理提示。 */
+  const governanceTips = [
+    "优先统一知识库命名与编码规范，避免后续导入链路出现歧义。",
+    "把默认生成模型和向量模型显式展示出来，便于排查检索效果波动。",
+    "将索引状态与更新时间放在列表第一屏，降低运营人员的观察成本。"
+  ];
 
   return (
-    <div className="page-stack">
-      <section className="hero-card">
-        <h1 className="hero-title">知识库管理</h1>
-        <p className="hero-description">
-          本页面用于查看知识库列表、文档规模、默认模型配置和当前索引状态，同时支持第一阶段所需的知识库创建与编辑能力。
-        </p>
-        <div className="summary-grid">
-          <article className="metric-card">
-            <span className="metric-label">知识库数量</span>
-            <strong className="metric-value">{knowledgeBaseCount}</strong>
+    <div className={styles.pageStack}>
+      <section className={`${styles.heroCard} ${styles.heroCardEmphasis}`}>
+        <div className={styles.heroSplit}>
+          <div>
+            <span className={styles.sectionKicker}>治理中心</span>
+            <h1 className={styles.heroTitle}>知识库管理</h1>
+            <p className={styles.heroDescription}>
+              本页面用于查看知识库列表、文档规模、默认模型配置和当前索引状态，同时支持第一阶段所需的知识库创建与编辑能力。
+            </p>
+          </div>
+          <article className={styles.highlightCard}>
+            <span className={styles.highlightLabel}>设计目标</span>
+            <strong className={styles.highlightTitle}>先看健康度，再进入编辑动作</strong>
+            <p className={styles.highlightDescription}>
+              这页的主要任务不是展示字段，而是帮助你快速判断哪个知识库需要关注、哪个配置会影响问答效果。
+            </p>
           </article>
-          <article className="metric-card">
-            <span className="metric-label">文档总量</span>
-            <strong className="metric-value">{documentCount}</strong>
+        </div>
+        <div className={styles.summaryGrid}>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>知识库数量</span>
+            <strong className={styles.metricValue}>{knowledgeBaseCount}</strong>
+            <p className={styles.metricNote}>当前已建立的知识域数量。</p>
           </article>
-          <article className="metric-card">
-            <span className="metric-label">Ollama 知识库</span>
-            <strong className="metric-value">{ollamaCount}</strong>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>文档总量</span>
+            <strong className={styles.metricValue}>{documentCount}</strong>
+            <p className={styles.metricNote}>所有知识库累计纳管的文档数。</p>
           </article>
-          <article className="metric-card">
-            <span className="metric-label">待关注索引</span>
-            <strong className="metric-value">{attentionCount}</strong>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>Ollama 知识库</span>
+            <strong className={styles.metricValue}>{ollamaCount}</strong>
+            <p className={styles.metricNote}>采用本地模型 Provider 的知识库数量。</p>
+          </article>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>待关注索引</span>
+            <strong className={styles.metricValue}>{attentionCount}</strong>
+            <p className={styles.metricNote}>最近索引状态未完成的知识库数量。</p>
           </article>
         </div>
       </section>
 
+      <section className={`${styles.cardGrid} ${styles.cardGrid3}`}>
+        {governanceTips.map((governanceTip) => (
+          <article key={governanceTip} className={styles.infoCard}>
+            <span className={styles.sectionKicker}>治理提示</span>
+            <p>{governanceTip}</p>
+          </article>
+        ))}
+      </section>
+
       {(errorMessage || successMessage) && (
-        <section className={`notice-card ${errorMessage ? "notice-card-error" : "notice-card-success"}`}>
+        <section className={`${styles.noticeCard} ${errorMessage ? styles.noticeCardError : styles.noticeCardSuccess}`}>
           {errorMessage || successMessage}
         </section>
       )}
 
-      <div className="management-layout">
-        <section className="table-card">
-          <div className="section-header">
+      <div className={styles.managementLayout}>
+        <section className={styles.tableCard}>
+          <div className={styles.sectionHeader}>
             <h2>知识库列表</h2>
-            <div className="inline-actions">
-              <span className="section-badge">{isLoading ? "加载中" : "已接入真实接口"}</span>
-              <button className="secondary-button" onClick={handleStartCreate} type="button">
+            <div className={styles.inlineActions}>
+              <span className={styles.sectionBadge}>{isLoading ? "加载中" : "已接入真实接口"}</span>
+              <button className={styles.secondaryButton} onClick={handleStartCreate} type="button">
                 新建知识库
               </button>
             </div>
           </div>
-          <div className="table-list">
+          <div className={styles.tableList}>
             {isLoading ? (
-              <div className="empty-state">正在加载知识库列表...</div>
+              <div className={styles.emptyState}>正在加载知识库列表...</div>
             ) : knowledgeBaseItems.length === 0 ? (
-              <div className="empty-state">当前还没有知识库，请先创建一个知识库。</div>
+              <div className={styles.emptyState}>当前还没有知识库，请先创建一个知识库。</div>
             ) : (
               knowledgeBaseItems.map((knowledgeBaseItem) => {
                 /** 计算当前条目是否被选中。 */
@@ -231,27 +264,27 @@ export default function KnowledgeBasesPage() {
                 return (
                   <button
                     key={knowledgeBaseItem.id}
-                    className={`table-row table-row-button ${isSelected ? "table-row-active" : ""}`}
+                    className={`${styles.tableRow} ${styles.tableRowButton} ${isSelected ? styles.tableRowActive : ""}`}
                     onClick={() => handleSelectKnowledgeBase(knowledgeBaseItem)}
                     type="button"
                   >
                     <div>
-                      <div className="row-title">{knowledgeBaseItem.name}</div>
-                      <div className="row-muted">{knowledgeBaseItem.description || "暂无描述"}</div>
-                      <div className="row-subline">编码：{knowledgeBaseItem.code}</div>
+                      <div className={styles.rowTitle}>{knowledgeBaseItem.name}</div>
+                      <div className={styles.rowMuted}>{knowledgeBaseItem.description || "暂无描述"}</div>
+                      <div className={styles.rowSubline}>编码：{knowledgeBaseItem.code}</div>
                     </div>
                     <div>
-                      <div className="row-muted">默认模型</div>
+                      <div className={styles.rowMuted}>默认模型</div>
                       <div>{knowledgeBaseItem.defaultChatProvider} / {knowledgeBaseItem.defaultChatModel}</div>
                     </div>
                     <div>
-                      <div className="row-muted">文档数量 / 生效索引</div>
+                      <div className={styles.rowMuted}>文档数量 / 生效索引</div>
                       <div>{knowledgeBaseItem.documentCount} / v{knowledgeBaseItem.activeIndexVersion}</div>
                     </div>
                     <div>
-                      <div className="row-muted">最近索引 / 更新时间</div>
+                      <div className={styles.rowMuted}>最近索引 / 更新时间</div>
                       <div>{knowledgeBaseItem.latestIndexStatus}</div>
-                      <div className="row-subline">{knowledgeBaseItem.updatedAt || "暂无更新时间"}</div>
+                      <div className={styles.rowSubline}>{knowledgeBaseItem.updatedAt || "暂无更新时间"}</div>
                     </div>
                   </button>
                 );
@@ -260,44 +293,44 @@ export default function KnowledgeBasesPage() {
           </div>
         </section>
 
-        <section className="panel-card">
-          <div className="section-header">
+        <section className={styles.panelCard}>
+          <div className={styles.sectionHeader}>
             <h2>{selectedKnowledgeBase ? "编辑知识库" : "创建知识库"}</h2>
-            <span className="section-badge">{selectedKnowledgeBase ? "编辑模式" : "新建模式"}</span>
+            <span className={styles.sectionBadge}>{selectedKnowledgeBase ? "编辑模式" : "新建模式"}</span>
           </div>
-          <form className="form-grid" onSubmit={handleSubmit}>
-            <label className="field-block">
-              <span className="field-label">知识库名称</span>
+          <form className={styles.formGrid} onSubmit={handleSubmit}>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>知识库名称</span>
               <input
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => handleChangeField("name", event.target.value)}
                 placeholder="例如：企业制度知识库"
                 value={formValues.name}
               />
             </label>
-            <label className="field-block">
-              <span className="field-label">知识库编码</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>知识库编码</span>
               <input
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => handleChangeField("code", event.target.value)}
                 placeholder="例如：policy_kb"
                 value={formValues.code}
               />
             </label>
-            <label className="field-block field-block-full">
-              <span className="field-label">描述信息</span>
+            <label className={`${styles.fieldBlock} ${styles.fieldBlockFull}`}>
+              <span className={styles.fieldLabel}>描述信息</span>
               <textarea
-                className="field-textarea"
+                className={styles.fieldTextarea}
                 onChange={(event) => handleChangeField("description", event.target.value)}
                 placeholder="描述知识库用途、覆盖范围和适用对象。"
                 rows={4}
                 value={formValues.description}
               />
             </label>
-            <label className="field-block">
-              <span className="field-label">生成 Provider</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>生成 Provider</span>
               <select
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => handleChangeField("defaultChatProvider", event.target.value)}
                 value={formValues.defaultChatProvider}
               >
@@ -305,19 +338,19 @@ export default function KnowledgeBasesPage() {
                 <option value="cloud">cloud</option>
               </select>
             </label>
-            <label className="field-block">
-              <span className="field-label">生成模型</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>生成模型</span>
               <input
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => handleChangeField("defaultChatModel", event.target.value)}
                 placeholder="例如：qwen3:8b / gpt-4.1-mini"
                 value={formValues.defaultChatModel}
               />
             </label>
-            <label className="field-block">
-              <span className="field-label">Embedding Provider</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>Embedding Provider</span>
               <select
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => handleChangeField("defaultEmbedProvider", event.target.value)}
                 value={formValues.defaultEmbedProvider}
               >
@@ -325,20 +358,20 @@ export default function KnowledgeBasesPage() {
                 <option value="cloud">cloud</option>
               </select>
             </label>
-            <label className="field-block">
-              <span className="field-label">Embedding 模型</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>Embedding 模型</span>
               <input
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => handleChangeField("defaultEmbedModel", event.target.value)}
                 placeholder="例如：qwen3-embedding:4b"
                 value={formValues.defaultEmbedModel}
               />
             </label>
-            <div className="action-row">
-              <button className="primary-button" disabled={isSubmitting} type="submit">
+            <div className={styles.actionRow}>
+              <button className={styles.primaryButton} disabled={isSubmitting} type="submit">
                 {isSubmitting ? "保存中..." : selectedKnowledgeBase ? "保存更新" : "创建知识库"}
               </button>
-              <button className="secondary-button" onClick={handleStartCreate} type="button">
+              <button className={styles.secondaryButton} onClick={handleStartCreate} type="button">
                 重置表单
               </button>
             </div>

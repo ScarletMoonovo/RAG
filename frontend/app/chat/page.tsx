@@ -13,6 +13,8 @@ import {
   type KnowledgeBaseItem
 } from "@/lib/api";
 
+import styles from "./page.module.css";
+
 type StageKey = "retrieving" | "context_ready" | "generating" | "completed" | "failed";
 
 /**
@@ -210,6 +212,12 @@ export default function ChatPage() {
     "员工入职资料需要在什么时间节点前完成提交？",
     "采购审批流程中，金额超过 10 万时需要谁审批？"
   ];
+  /** 定义工作台使用原则。 */
+  const workspaceTips = [
+    "先明确当前知识库与模型，再发起提问，避免把效果问题误判为检索问题。",
+    "将阶段时间线和引用来源固定在右侧，便于在长回答时保持全局感知。",
+    "把最终模型、命中切片和阶段说明显式展示，方便追踪回答质量。"
+  ];
   /** 定义阶段顺序。 */
   const stageOrder: StageKey[] = ["retrieving", "context_ready", "generating", "completed", "failed"];
   /** 构造阶段展示项。 */
@@ -238,27 +246,75 @@ export default function ChatPage() {
   }, [activeStageKey]);
 
   return (
-    <div className="page-stack">
-      <section className="hero-card">
-        <h1 className="hero-title">流式问答工作台</h1>
-        <p className="hero-description">
-          本页面已切到真实问答接口，支持知识库切换、阶段状态提示、回答增量渲染和引用来源展示，不再依赖本地模拟数据。
-        </p>
+    <div className={styles.pageStack}>
+      <section className={`${styles.heroCard} ${styles.heroCardEmphasis}`}>
+        <div className={styles.heroSplit}>
+          <div>
+            <span className={styles.sectionKicker}>验证工作台</span>
+            <h1 className={styles.heroTitle}>流式问答工作台</h1>
+            <p className={styles.heroDescription}>
+              本页面已切到真实问答接口，支持知识库切换、阶段状态提示、回答增量渲染和引用来源展示，不再依赖本地模拟数据。
+            </p>
+          </div>
+          <article className={styles.highlightCard}>
+            <span className={styles.highlightLabel}>界面策略</span>
+            <strong className={styles.highlightTitle}>把状态与内容同时留在用户视线里</strong>
+            <p className={styles.highlightDescription}>
+              问答页最容易出现的问题是“只看到回答，看不到链路”。因此这里把配置、阶段、来源与输出拆成稳定区块，减少认知跳转。
+            </p>
+          </article>
+        </div>
       </section>
 
-      {errorMessage && <section className="notice-card notice-card-error">{errorMessage}</section>}
+      <section className={`${styles.cardGrid} ${styles.cardGrid3}`}>
+        {workspaceTips.map((workspaceTip) => (
+          <article key={workspaceTip} className={styles.infoCard}>
+            <span className={styles.sectionKicker}>使用原则</span>
+            <p>{workspaceTip}</p>
+          </article>
+        ))}
+      </section>
 
-      <div className="chat-layout">
-        <section className="panel-card chat-card">
-          <div className="section-header">
+      <section className={`${styles.heroCard} ${styles.heroCardSubtle}`}>
+        <div className={styles.summaryGrid}>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>当前知识库</span>
+            <strong className={`${styles.metricValue} ${styles.metricValueSm}`}>{selectedKnowledgeBase?.name ?? "--"}</strong>
+            <p className={styles.metricNote}>决定检索上下文与默认模型配置。</p>
+          </article>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>阶段说明</span>
+            <strong className={`${styles.metricValue} ${styles.metricValueSm}`}>{stageMessage}</strong>
+            <p className={styles.metricNote}>根据后端事件实时同步当前执行阶段。</p>
+          </article>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>命中切片</span>
+            <strong className={styles.metricValue}>{retrievedCount}</strong>
+            <p className={styles.metricNote}>完成事件返回的当前回答检索命中数量。</p>
+          </article>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>最终模型</span>
+            <strong className={`${styles.metricValue} ${styles.metricValueSm}`}>
+              {completedPayload ? `${completedPayload.provider} / ${completedPayload.modelName}` : "--"}
+            </strong>
+            <p className={styles.metricNote}>用于本轮最终回答生成的实际模型。</p>
+          </article>
+        </div>
+      </section>
+
+      {errorMessage && <section className={`${styles.noticeCard} ${styles.noticeCardError}`}>{errorMessage}</section>}
+
+      <div className={styles.chatLayout}>
+        <section className={`${styles.panelCard} ${styles.chatCard}`}>
+          <div className={styles.sectionHeader}>
             <h2>提问配置</h2>
-            <span className="section-badge">{isStreaming ? "流式进行中" : isLoading ? "初始化中" : "真实 SSE"}</span>
+            <span className={styles.sectionBadge}>{isStreaming ? "流式进行中" : isLoading ? "初始化中" : "真实 SSE"}</span>
           </div>
-          <form className="form-grid" onSubmit={handleSubmitQuestion}>
-            <label className="field-block">
-              <span className="field-label">知识库</span>
+          <form className={styles.formGrid} onSubmit={handleSubmitQuestion}>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>知识库</span>
               <select
-                className="field-input"
+                className={styles.fieldInput}
                 disabled={isLoading || isStreaming}
                 onChange={(event) => setSelectedKnowledgeBaseId(Number(event.target.value))}
                 value={selectedKnowledgeBaseId ?? ""}
@@ -270,10 +326,10 @@ export default function ChatPage() {
                 ))}
               </select>
             </label>
-            <label className="field-block">
-              <span className="field-label">Provider</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>Provider</span>
               <select
-                className="field-input"
+                className={styles.fieldInput}
                 disabled={isStreaming}
                 onChange={(event) => setProviderName(event.target.value)}
                 value={providerName}
@@ -282,20 +338,20 @@ export default function ChatPage() {
                 <option value="cloud">cloud</option>
               </select>
             </label>
-            <label className="field-block">
-              <span className="field-label">生成模型</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>生成模型</span>
               <input
-                className="field-input"
+                className={styles.fieldInput}
                 disabled={isStreaming}
                 onChange={(event) => setModelName(event.target.value)}
                 placeholder="例如：qwen3:8b"
                 value={modelName}
               />
             </label>
-            <label className="field-block">
-              <span className="field-label">Top K</span>
+            <label className={styles.fieldBlock}>
+              <span className={styles.fieldLabel}>Top K</span>
               <input
-                className="field-input"
+                className={styles.fieldInput}
                 disabled={isStreaming}
                 max={10}
                 min={1}
@@ -304,21 +360,21 @@ export default function ChatPage() {
                 value={topKValue}
               />
             </label>
-            <label className="field-block field-block-full">
-              <span className="field-label">问题内容</span>
+            <label className={`${styles.fieldBlock} ${styles.fieldBlockFull}`}>
+              <span className={styles.fieldLabel}>问题内容</span>
               <textarea
-                className="field-textarea"
+                className={styles.fieldTextarea}
                 disabled={isStreaming}
                 onChange={(event) => setQuestionText(event.target.value)}
                 rows={5}
                 value={questionText}
               />
             </label>
-            <div className="example-chip-list field-block-full">
+            <div className={`${styles.exampleChipList} ${styles.fieldBlockFull}`}>
               {exampleQuestions.map((exampleQuestion) => (
                 <button
                   key={exampleQuestion}
-                  className="secondary-button example-chip"
+                  className={`${styles.secondaryButton} ${styles.exampleChip}`}
                   disabled={isStreaming}
                   onClick={() => handleUseExampleQuestion(exampleQuestion)}
                   type="button"
@@ -327,12 +383,12 @@ export default function ChatPage() {
                 </button>
               ))}
             </div>
-            <div className="action-row field-block-full">
-              <button className="primary-button" disabled={isStreaming || isLoading} type="submit">
+            <div className={`${styles.actionRow} ${styles.fieldBlockFull}`}>
+              <button className={styles.primaryButton} disabled={isStreaming || isLoading} type="submit">
                 {isStreaming ? "回答中..." : "开始提问"}
               </button>
               <button
-                className="secondary-button"
+                className={styles.secondaryButton}
                 disabled={!isStreaming}
                 onClick={handleStopStreaming}
                 type="button"
@@ -341,30 +397,16 @@ export default function ChatPage() {
               </button>
             </div>
           </form>
-
-          <div className="chat-meta-grid">
-            <article className="info-item">
-              <span className="row-muted">当前知识库</span>
-              <strong>{selectedKnowledgeBase?.name ?? "--"}</strong>
-            </article>
-            <article className="info-item">
-              <span className="row-muted">阶段说明</span>
-              <strong>{stageMessage}</strong>
-            </article>
-            <article className="info-item">
-              <span className="row-muted">命中切片</span>
-              <strong>{retrievedCount}</strong>
-            </article>
-            <article className="info-item">
-              <span className="row-muted">最终模型</span>
-              <strong>{completedPayload ? `${completedPayload.provider} / ${completedPayload.modelName}` : "--"}</strong>
-            </article>
+          <div className={styles.streamBox}>
+            <div className={styles.streamBoxHeader}>
+              <span className={styles.sectionKicker}>实时输出</span>
+              <span className={styles.rowMuted}>{isStreaming ? "正在持续接收模型分片" : "等待新的问答请求"}</span>
+            </div>
+            <div>{streamedAnswer || "提交问题后，这里会实时显示模型输出内容。"}</div>
           </div>
-
-          <div className="stream-box">{streamedAnswer || "提交问题后，这里会实时显示模型输出内容。"}</div>
         </section>
 
-        <div className="page-stack">
+        <div className={styles.pageStack}>
           <StatusTimeline items={stageItems} />
           <SourceList sources={sourceItems} />
         </div>

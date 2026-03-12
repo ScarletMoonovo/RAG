@@ -13,6 +13,8 @@ import {
   uploadDocument
 } from "@/lib/api";
 
+import styles from "./page.module.css";
+
 /**
  * 展示文档管理页，并接入上传与重建索引能力。
  */
@@ -173,78 +175,109 @@ export default function DocumentsPage() {
   const indexedDocumentCount = documentItems.filter((documentItem) => documentItem.indexStatus === "completed").length;
   /** 统计当前知识库下切片总数。 */
   const chunkCount = documentItems.reduce((totalCount, documentItem) => totalCount + documentItem.chunkCount, 0);
+  /** 定义文档导入链路的操作说明。 */
+  const pipelineTips = [
+    "先选择知识库再上传文档，避免导入入口与目标上下文脱节。",
+    "把最近索引任务结果单独抬升到列表上方，便于追踪失败原因。",
+    "将解析状态、索引状态和重建动作放在同一行，减少排查来回切换。"
+  ];
 
   return (
-    <div className="page-stack">
-      <section className="hero-card">
-        <h1 className="hero-title">文档管理</h1>
-        <p className="hero-description">
-          本页面用于查看指定知识库的文档状态、执行上传和触发索引重建，并展示最近一次任务的状态与失败原因。
-        </p>
-        <div className="summary-grid">
-          <article className="metric-card">
-            <span className="metric-label">当前知识库</span>
-            <strong className="metric-value metric-value-sm">{selectedKnowledgeBase?.name ?? "--"}</strong>
+    <div className={styles.pageStack}>
+      <section className={`${styles.heroCard} ${styles.heroCardEmphasis}`}>
+        <div className={styles.heroSplit}>
+          <div>
+            <span className={styles.sectionKicker}>导入链路</span>
+            <h1 className={styles.heroTitle}>文档管理</h1>
+            <p className={styles.heroDescription}>
+              本页面用于查看指定知识库的文档状态、执行上传和触发索引重建，并展示最近一次任务的状态与失败原因。
+            </p>
+          </div>
+          <article className={styles.highlightCard}>
+            <span className={styles.highlightLabel}>观察重点</span>
+            <strong className={styles.highlightTitle}>导入成功不等于可检索</strong>
+            <p className={styles.highlightDescription}>
+              这页要帮助你区分上传、解析、索引三个阶段，避免把单纯的文件上传误判为知识已经进入可检索状态。
+            </p>
           </article>
-          <article className="metric-card">
-            <span className="metric-label">文档数量</span>
-            <strong className="metric-value">{documentCount}</strong>
+        </div>
+        <div className={styles.summaryGrid}>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>当前知识库</span>
+            <strong className={`${styles.metricValue} ${styles.metricValueSm}`}>{selectedKnowledgeBase?.name ?? "--"}</strong>
+            <p className={styles.metricNote}>当前筛选上下文决定文档列表与上传目标。</p>
           </article>
-          <article className="metric-card">
-            <span className="metric-label">已索引文档</span>
-            <strong className="metric-value">{indexedDocumentCount}</strong>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>文档数量</span>
+            <strong className={styles.metricValue}>{documentCount}</strong>
+            <p className={styles.metricNote}>当前知识库下已收录的文档总数。</p>
           </article>
-          <article className="metric-card">
-            <span className="metric-label">切片总数</span>
-            <strong className="metric-value">{chunkCount}</strong>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>已索引文档</span>
+            <strong className={styles.metricValue}>{indexedDocumentCount}</strong>
+            <p className={styles.metricNote}>索引状态已完成，可被检索的文档数。</p>
+          </article>
+          <article className={styles.metricCard}>
+            <span className={styles.metricLabel}>切片总数</span>
+            <strong className={styles.metricValue}>{chunkCount}</strong>
+            <p className={styles.metricNote}>当前知识库累计产生的切片规模。</p>
           </article>
         </div>
       </section>
 
+      <section className={`${styles.cardGrid} ${styles.cardGrid3}`}>
+        {pipelineTips.map((pipelineTip) => (
+          <article key={pipelineTip} className={styles.infoCard}>
+            <span className={styles.sectionKicker}>流程优化</span>
+            <p>{pipelineTip}</p>
+          </article>
+        ))}
+      </section>
+
       {(errorMessage || successMessage) && (
-        <section className={`notice-card ${errorMessage ? "notice-card-error" : "notice-card-success"}`}>
+        <section className={`${styles.noticeCard} ${errorMessage ? styles.noticeCardError : styles.noticeCardSuccess}`}>
           {errorMessage || successMessage}
         </section>
       )}
 
       {lastIndexTask && (
-        <section className="panel-card">
-          <div className="section-header">
+        <section className={styles.panelCard}>
+          <div className={styles.sectionHeader}>
             <h2>最近索引任务</h2>
-            <span className="section-badge">{lastIndexTask.status}</span>
+            <span className={styles.sectionBadge}>{lastIndexTask.status}</span>
           </div>
-          <div className="info-grid">
-            <div className="info-item">
-              <span className="row-muted">索引版本</span>
+          <div className={styles.infoGrid}>
+            <div className={styles.infoItem}>
+              <span className={styles.rowMuted}>索引版本</span>
               <strong>v{lastIndexTask.indexVersion}</strong>
             </div>
-            <div className="info-item">
-              <span className="row-muted">向量模型</span>
+            <div className={styles.infoItem}>
+              <span className={styles.rowMuted}>向量模型</span>
               <strong>{lastIndexTask.embeddingProvider} / {lastIndexTask.embeddingModel}</strong>
             </div>
-            <div className="info-item">
-              <span className="row-muted">切片数量</span>
+            <div className={styles.infoItem}>
+              <span className={styles.rowMuted}>切片数量</span>
               <strong>{lastIndexTask.chunkCount}</strong>
             </div>
-            <div className="info-item">
-              <span className="row-muted">失败原因</span>
+            <div className={styles.infoItem}>
+              <span className={styles.rowMuted}>失败原因</span>
               <strong>{lastIndexTask.errorMessage ?? "无"}</strong>
             </div>
           </div>
         </section>
       )}
 
-      <div className="management-layout">
-        <section className="panel-card">
-          <div className="section-header">
+      <div className={styles.managementLayout}>
+        <section className={styles.panelCard}>
+          <div className={styles.sectionHeader}>
             <h2>上传与筛选</h2>
-            <span className="section-badge">{isLoading ? "加载中" : "真实接口"}</span>
+            <span className={styles.sectionBadge}>{isLoading ? "加载中" : "真实接口"}</span>
           </div>
-          <div className="form-grid">
-            <label className="field-block field-block-full">
-              <span className="field-label">目标知识库</span>
+          <div className={styles.formGrid}>
+            <label className={`${styles.fieldBlock} ${styles.fieldBlockFull}`}>
+              <span className={styles.fieldLabel}>目标知识库</span>
               <select
-                className="field-input"
+                className={styles.fieldInput}
                 onChange={(event) => setSelectedKnowledgeBaseId(Number(event.target.value))}
                 value={selectedKnowledgeBaseId ?? ""}
               >
@@ -255,17 +288,17 @@ export default function DocumentsPage() {
                 ))}
               </select>
             </label>
-            <form className="upload-form field-block-full" onSubmit={handleUpload}>
-              <label className="field-block field-block-full">
-                <span className="field-label">上传文档</span>
+            <form className={`${styles.uploadForm} ${styles.fieldBlockFull}`} onSubmit={handleUpload}>
+              <label className={`${styles.fieldBlock} ${styles.fieldBlockFull}`}>
+                <span className={styles.fieldLabel}>上传文档</span>
                 <input
-                  className="field-input"
+                  className={styles.fieldInput}
                   onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
                   type="file"
                 />
               </label>
-              <div className="action-row">
-                <button className="primary-button" disabled={isUploading} type="submit">
+              <div className={styles.actionRow}>
+                <button className={styles.primaryButton} disabled={isUploading} type="submit">
                   {isUploading ? "上传中..." : "上传并重建索引"}
                 </button>
               </div>
@@ -273,46 +306,54 @@ export default function DocumentsPage() {
           </div>
         </section>
 
-        <section className="table-card">
-          <div className="section-header">
+        <section className={styles.tableCard}>
+          <div className={styles.sectionHeader}>
             <h2>文档列表</h2>
-            <span className="section-badge">
+            <span className={styles.sectionBadge}>
               {selectedKnowledgeBase ? `${selectedKnowledgeBase.defaultEmbedProvider} / ${selectedKnowledgeBase.defaultEmbedModel}` : "未选择知识库"}
             </span>
           </div>
-          <div className="table-list">
+          <div className={styles.tableList}>
             {isLoading ? (
-              <div className="empty-state">正在加载文档列表...</div>
+              <div className={styles.emptyState}>正在加载文档列表...</div>
             ) : documentItems.length === 0 ? (
-              <div className="empty-state">当前知识库还没有文档，请先上传文档。</div>
+              <div className={styles.emptyState}>当前知识库还没有文档，请先上传文档。</div>
             ) : (
               documentItems.map((documentItem) => (
-                <div key={documentItem.id} className="table-row table-row-document">
+                <div key={documentItem.id} className={`${styles.tableRow} ${styles.tableRowDocument}`}>
                   <div>
-                    <div className="row-title">{documentItem.title}</div>
-                    <div className="row-muted">来源：{documentItem.sourceType}</div>
-                    <div className="row-subline">{documentItem.sourceUri ?? "本地上传文件"}</div>
+                    <div className={styles.rowTitle}>{documentItem.title}</div>
+                    <div className={styles.rowMuted}>来源：{documentItem.sourceType}</div>
+                    <div className={styles.rowSubline}>{documentItem.sourceUri ?? "本地上传文件"}</div>
                   </div>
                   <div>
-                    <div className="row-muted">解析状态</div>
-                    <span className={`status-chip ${getStatusChipClassName(documentItem.parseStatus)}`}>
+                    <div className={styles.rowMuted}>解析状态</div>
+                    <span
+                      className={`${styles.statusChip} ${
+                        isSuccessStatus(documentItem.parseStatus) ? styles.statusChipSuccess : styles.statusChipWarning
+                      }`}
+                    >
                       {documentItem.parseStatus}
                     </span>
                   </div>
                   <div>
-                    <div className="row-muted">索引状态</div>
-                    <span className={`status-chip ${getStatusChipClassName(documentItem.indexStatus)}`}>
+                    <div className={styles.rowMuted}>索引状态</div>
+                    <span
+                      className={`${styles.statusChip} ${
+                        isSuccessStatus(documentItem.indexStatus) ? styles.statusChipSuccess : styles.statusChipWarning
+                      }`}
+                    >
                       {documentItem.indexStatus}
                     </span>
                   </div>
                   <div>
-                    <div className="row-muted">切片数量 / 生效索引</div>
+                    <div className={styles.rowMuted}>切片数量 / 生效索引</div>
                     <div>{documentItem.chunkCount} / v{documentItem.activeIndexVersion ?? 0}</div>
-                    <div className="row-subline">{documentItem.updatedAt || "暂无更新时间"}</div>
+                    <div className={styles.rowSubline}>{documentItem.updatedAt || "暂无更新时间"}</div>
                   </div>
-                  <div className="row-action-panel">
+                  <div className={styles.rowActionPanel}>
                     <button
-                      className="secondary-button"
+                      className={styles.secondaryButton}
                       disabled={reindexingDocumentId === documentItem.id}
                       onClick={() => handleReindex(documentItem.id)}
                       type="button"
@@ -333,9 +374,9 @@ export default function DocumentsPage() {
 /**
  * 根据状态返回统一标签样式。
  */
-function getStatusChipClassName(statusText: string) {
+function isSuccessStatus(statusText: string) {
   // 将成功状态映射为绿色标签，其他状态映射为警告标签。
-  return statusText === "completed" || statusText === "parsed" ? "status-chip-success" : "status-chip-warning";
+  return statusText === "completed" || statusText === "parsed";
 }
 
 /**

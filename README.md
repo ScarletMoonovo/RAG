@@ -42,6 +42,12 @@ conda activate rag
 pip install -r backend/requirements.txt
 ```
 
+建议先复制后端环境变量模板：
+
+```bash
+cp backend/.env.example backend/.env
+```
+
 ### 前端环境
 
 ```bash
@@ -69,6 +75,34 @@ cd backend
 conda run -n rag alembic upgrade head
 ```
 
+### 启动后端服务
+
+完成环境变量准备、数据库启动和迁移后，可使用 `uvicorn` 启动 FastAPI 服务：
+
+```bash
+cd backend
+conda run -n rag uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+如果你已经执行过 `conda activate rag`，也可以直接运行：
+
+```bash
+cd backend
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+后端启动成功后，可通过以下地址验证：
+
+1. 健康检查：`http://127.0.0.1:8000/api/v1/health`
+2. Swagger 文档：`http://127.0.0.1:8000/docs`
+
+如果默认使用本地 `Ollama`，建议先拉取模型：
+
+```bash
+ollama pull qwen3:8b
+ollama pull qwen3-embedding:4b
+```
+
 如需检查数据库连通性：
 
 ```bash
@@ -80,13 +114,6 @@ conda run -n rag python -c "import sys; sys.path.insert(0, 'backend'); from app.
 ```bash
 cd backend
 conda run -n rag python scripts/run_phase1_validation.py
-```
-
-建议预拉取模型：
-
-```bash
-ollama pull qwen3:8b
-ollama pull qwen3-embedding:4b
 ```
 
 ## 环境变量
