@@ -101,6 +101,7 @@ ollama pull qwen3-embedding:4b
 如果后续准备在 `Linux` 服务器上用 Docker 部署 `Ollama`，请参考：
 
 1. [ollama_linux_docker_deployment.md](/Users/zhaoyucheng/Desktop/Project/RAG/docs/ollama_linux_docker_deployment.md)
+2. [remote_ollama_tunnel_deployment.md](/Users/zhaoyucheng/Desktop/Project/RAG/docs/remote_ollama_tunnel_deployment.md)
 
 ## 当前状态
 
